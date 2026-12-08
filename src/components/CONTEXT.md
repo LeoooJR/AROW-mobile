@@ -80,8 +80,8 @@ When using `tailwind-variants`:
 - derive the public variant fields with `VariantProps<typeof componentStyles>`;
 - accept `className?: string` when callers need an override and pass it to the
   recipe so caller classes are resolved last;
-- do not add `tailwind-merge` only for this purpose: `tailwind-variants` 3.3's
-  default build already includes conflict resolution.
+- use the default build's class conflict resolution before considering an
+  additional dependency.
 
 ## Packages and platform foundation
 
@@ -89,7 +89,7 @@ Check installed versions in [`package.json`](../../package.json) and the package
 documentation before changing integrations. Do not duplicate dependency-version
 tables here. Follow the exact Expo SDK documentation required by `AGENTS.md`.
 
-## Gluestack UI v5
+## Gluestack UI
 
 Place manually copied Gluestack components in `src/components/adapters`;
 application code must import them directly through
@@ -107,8 +107,8 @@ documentation and copy the required source into `src/components/adapters`.
 
 Review and adapt copied code before use so it follows this context, `DESIGN.md`,
 the project's semantic theme tokens, accessibility requirements, kebab-case
-naming, and strict TypeScript rules. Verify compatibility with Expo SDK 57,
-NativeWind v5, and Tailwind CSS v4. Prefer existing application-owned primitives
+naming, and strict TypeScript rules. Check copied components against the installed versions
+of Expo, NativeWind, and Tailwind CSS. Prefer existing application-owned primitives
 when they already provide the required behavior and presentation. Review
 dependency instructions separately; manual copying can still require Gluestack
 runtime packages and must not trigger automatic dependency installation.

@@ -20,24 +20,23 @@ The development client uses Metro on port 8081. Reuse the Metro server from the 
 ./script/development/start_dev_client.sh --dev-client
 ```
 
-In another terminal, substitute the serial you confirmed with `adb devices -l`.
-This example checks recovery after location permission is denied.
+In another terminal, set the confirmed emulator serial and the repository-relative
+path of the flow you selected. Replace both example values before running.
 
 ```bash
 export AROW_EMULATOR_SERIAL=emulator-5554
-maestro --device "$AROW_EMULATOR_SERIAL" test .maestro/journeys/manage-location-permission.yaml
+export AROW_FLOW=".maestro/<directory>/<flow>.yaml"
+maestro --device "$AROW_EMULATOR_SERIAL" test "$AROW_FLOW"
 ```
 
 ## Flows with special prerequisites
 
-For location accuracy, choose the [permission API flow](features/manage-location-accuracy.yaml)
-to exercise permission states or the [Android Settings flow](features/manage-location-permission-settings.yaml)
-to test real Settings transitions. If Android blocks the change, the Settings flow
-must fail. For process-restart checks, prefer a standalone preview. Verify native
-coordinates, advancing fix timestamps and provider cleanup independently of the UI.
+When testing a permission transition through Android Settings, check that the
+flow performs that transition through Settings. A permission API call can
+establish the same device state while skipping the interaction under test.
 
-Before running the [notification permission journey](journeys/manage-simulation-notification.yaml),
-select AROW as the mock-location app. Reset notification consent on the confirmed
+When a simulation flow needs the first notification permission prompt, select
+AROW as the mock-location app and reset notification consent on the confirmed
 emulator so Android can show the first-request prompt. Maestro's `notifications: unset`
 leaves the denial flags in place.
 

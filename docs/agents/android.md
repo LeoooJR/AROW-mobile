@@ -72,24 +72,19 @@ installed for validation, restore the original build type and its connection.
 Read [`.maestro/CONTEXT.md`](../../.maestro/CONTEXT.md) before changing or running
 journeys or creating recordings. It contains the commands and maintenance rules.
 
-Select flows that exercise the changed behavior and plausible regressions.
-Inspect their assertions and the affected code paths, then briefly explain the
-selection before running them. Do not run the entire configured suite by default.
+Find candidate flows in the [journeys](../../.maestro/journeys/) and
+[features](../../.maestro/features/) by the changed user action or outcome.
+Read their preconditions, assertions and any subflows they call. Before running
+them, say which assertion reaches the changed path and which plausible
+regressions the selection covers. Run the full suite when the scope warrants it
+or the user requests it.
 
-For simulation changes, select a check that reaches the affected native behavior:
+If the change affects native injection, verify the coordinates and advancing
+timestamps on the emulator. For cleanup, verify service shutdown and removal
+of owned providers. If cleanup fails, check that the user can retry.
 
-- For missing mock-app selection, use the [readiness failure journey](../../.maestro/journeys/mock-phone-location.yaml).
-- For a successful Start, use a flow that starts simulation, such as the [location accuracy flow](../../.maestro/features/manage-location-accuracy.yaml). If the change affects injection, independently verify the native fix coordinates and advancing timestamps.
-- For Stop or cleanup, use the affected path, such as [Stop from the notification](../../.maestro/features/stop-simulation-from-notification.yaml). Verify service shutdown and removal of owned providers on the emulator. If cleanup fails, check that the app still offers a retry.
+Every selected flow must pass before reporting validation as successful. Report
+any behavior the flows leave unverified and the result of any focused live check.
 
-Run the full configured suite when shared behavior warrants it or the user requests it.
-
-Every selected flow must pass before reporting task validation as successful.
-Report which flows ran and any coverage gaps requiring focused live checks.
-
-After the selected flows pass, record and present the flows that exercise the
-feature produced or changed by the work so the user can review it. Use Maestro's
-local recorder first. Use ADB `screenrecord` only when Maestro recording fails,
-and rerun the same passing flow while fallback recording is active. Do not
-record unrelated flows or present a recording from a failed run. Follow any
-explicit user instruction about recording, including requests for no recording.
+After validation passes, provide recordings of the changed behavior unless the
+user requested a different evidence format. Follow the [recording procedure](../../.maestro/CONTEXT.md#recording).
