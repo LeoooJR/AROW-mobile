@@ -1,17 +1,15 @@
 # Design authority
 
-Before changing UI, styling, design tokens, typography, spacing, color, shape,
-iconography, motion, interaction feedback, design-related accessibility, page
-architecture, or element placement, read and follow:
+For a visual or accessibility change, find the affected surface in the
+[design prototypes](../../design-prototype/) and inspect each available theme.
+For example, use the active-notification prototypes for its Stop control and
+the loading-error prototypes for retry feedback. Use the home prototypes for
+the map. Read the [design guide](../../DESIGN.md) for shared conventions and
+for surfaces without a matching prototype.
 
-- [Light prototype](../../design-prototype/android-home.html)
-- [Dark prototype](../../design-prototype/android-home-dark.html)
-- [Design guide](../../DESIGN.md)
-
-The rendered light and dark prototypes are the sources of truth for their
-respective themes. Interpret their design intent: color, typography, spacing,
+The rendered prototype is authoritative for its surface and theme. Interpret its design intent: color, typography, spacing,
 borders, shapes, sizing, alignment, element position, visual hierarchy, and page
-architecture. Their programming implementation and behavior, including
+architecture. Its programming implementation and behavior, including
 functions, variables, event handling, and other logic, are not authoritative and
 must not be copied or treated as application requirements.
 

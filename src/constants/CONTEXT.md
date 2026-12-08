@@ -3,9 +3,6 @@
 This directory is reserved for application-wide visual design tokens. Read this
 file before creating, moving, or modifying a file under `src/constants`.
 
-Keep this context about token authoring, synchronization and pitfalls. Do not
-duplicate implemented token values or maintain a progress inventory here.
-
 Follow the [design authority](../../docs/agents/design.md) for token names,
 values, semantics, themes and accessibility exceptions. Use
 [`DESIGN.md`](../../DESIGN.md) for the approved token vocabulary and follow the

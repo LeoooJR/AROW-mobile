@@ -4,10 +4,6 @@ This directory owns reusable React hooks for UI and platform behavior.
 Read this file before creating, moving, or modifying a hook under
 `src/hooks`.
 
-Keep this context about hook development rules and pitfalls. Document application
-behavior and implementation walkthroughs outside this file; add iteration
-lessons here only when they produce a reusable working rule.
-
 Hooks that affect interaction, motion, accessibility, visual feedback, or
 platform adaptation must also follow the [design authority](../../docs/agents/design.md).
 Follow its precedence rules rather than defining a separate design authority here.
@@ -52,7 +48,7 @@ or components. Neither role may import feature or domain modules, and circular
 dependencies are not allowed.
 
 Feature entry hooks live directly under `src/features`, beside the directories
-containing their supporting logic. See the [feature context](../features/CONTEXT.md).
+containing their supporting logic. See the [feature layout decision](../../docs/adr/0008-consolidate-railway-reference-feature-ownership.md#decision).
 Feature-owned providers and contexts stay in their feature directories.
 Application-wide infrastructure contexts belong in `src/contexts`.
 

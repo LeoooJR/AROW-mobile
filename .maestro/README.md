@@ -1,105 +1,68 @@
 # Run the Android Maestro flows
 
-## Flow ownership
+Run one flow for the behavior you want to check. Choose a [journey](journeys/) for
+an end-to-end user goal or a [feature flow](features/) for a focused regression.
+Read its preconditions before running it alone. Run commands from the repository root.
 
-| Directory   | Purpose                                         | Execute directly? |
-| ----------- | ----------------------------------------------- | ----------------- |
-| `journeys/` | End-to-end user goals across several features   | Yes               |
-| `features/` | Focused regression checks for one capability    | Yes               |
-| `subflows/` | Reusable commands; inherit caller preconditions | No                |
-| `setup/`    | Explicit Android/device preparation             | Yes, when needed  |
+## Prepare the emulator
 
-`config.yaml` discovers journeys and features. System setup is included only by
-an explicit filename, never a wildcard. The configured order intentionally runs
-the missing-provider journey before selecting AROW for active simulation tests.
-For a standalone run, prepare that flow's preconditions yourself; do not assume
-another flow has run. See [authoring rules](CONTEXT.md) for cleanup and evidence.
-
-Run `npm run check:validation` to check layout, YAML, references, suite ordering,
-and the boundary between maintained tools and task-local scripts.
-
-Run these commands from the repository root. The flows use an Android development
-client connected to Metro on port **8081**; Expo Go cannot run the app's native
-mock-location module.
-
-## One-time setup
-
-You need Node.js 24 or newer, the Android SDK and `android` CLI, ADB, Maestro,
-and an Android virtual device (AVD). Install the project dependencies and
-prepare the bundled railway reference if you have not done so already:
-
-```bash
-npm install
-npm run database:setup
-```
-
-Start an AVD from Android Studio's Device Manager or with the CLI. For example:
-
-```bash
-android emulator start medium_phone
-adb devices -l
-```
-
-Confirm that the listed serial starts with `emulator-`. Use that exact serial
-for Maestro; `emulator-5554` below is only an example. Install the development
-client on the AVD the first time, and rebuild it after native-module or Expo
-configuration changes:
-
-```bash
-npx expo run:android --device medium_phone
-```
-
-Replace `medium_phone` with your AVD's name. This build command may also start
-Metro. If it does, use that server for the first flow or stop it with `Ctrl+C`
-before starting the helper below. See the project
-[setup instructions](../README.md#get-started) if the railway assets are missing.
+Follow the [Android development setup](../docs/development.md#get-started) to
+prepare the railway assets and install the development client on a booted AVD.
+Install Maestro if needed. Run `adb devices -l` and identify the serial for
+that same emulator. Use the AVD name for the build helper and the
+`emulator-*` serial for Maestro.
 
 ## Run a flow
 
-In one terminal, start Metro and leave it running:
+The development client uses Metro on port 8081. Reuse the Metro server from the build helper. If it has stopped, start it in one terminal and leave it running:
 
 ```bash
 ./script/development/start_dev_client.sh --dev-client
 ```
 
-The helper resolves the Android SDK and starts Expo for the installed
-development client. Its `--android` mode also opens the app when you want to
-use it interactively. The Maestro flows open the app themselves, so
-`--dev-client` is enough for tests.
-
-In another terminal, select the confirmed emulator and run the flow you need:
+In another terminal, set the confirmed emulator serial and the repository-relative
+path of the flow you selected. Replace both example values before running.
 
 ```bash
 export AROW_EMULATOR_SERIAL=emulator-5554
-maestro --device "$AROW_EMULATOR_SERIAL" test .maestro/journeys/manage-location-permission.yaml
+export AROW_FLOW=".maestro/<directory>/<flow>.yaml"
+maestro --device "$AROW_EMULATOR_SERIAL" test "$AROW_FLOW"
 ```
 
-| Flow                                                                                            | What it exercises                                                                                                                               |
-| ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`manage-location-permission.yaml`](journeys/manage-location-permission.yaml)                   | Denied location access, recovery through the Android prompt or Settings, and permission persistence after restart.                              |
-| [`mock-phone-location.yaml`](journeys/mock-phone-location.yaml)                                 | Real location, milestone search, and the mock-app readiness failure.                                                                            |
-| [`manage-map-feature-selection.yaml`](features/manage-map-feature-selection.yaml)               | Selecting railway and milestone features on the map.                                                                                            |
-| [`manage-milestone-stepping.yaml`](features/manage-milestone-stepping.yaml)                     | First Plus initializes the first recorded milestone; later Plus/Minus preserve metrics, validate missing records, and respect kilometre limits. |
-| [`manage-map-layers.yaml`](features/manage-map-layers.yaml)                                     | Map layer visibility.                                                                                                                           |
-| [`manage-map-focus.yaml`](features/manage-map-focus.yaml)                                       | Map-only mode.                                                                                                                                  |
-| [`select-mock-location-provider.yaml`](setup/select-mock-location-provider.yaml)                | Selecting AROW in Android Developer options as the mock location app.                                                                           |
-| [`manage-connectivity-loss.yaml`](journeys/manage-connectivity-loss.yaml)                       | Foreground connectivity loss after successful startup: map interaction, local search, simulation Stop/Start, and reconnection.                  |
-| [`manage-location-accuracy.yaml`](features/manage-location-accuracy.yaml)                       | Explicit permission API changes: fine/coarse simulation, downgrade/reopen, denial, and coarse recovery.                                         |
-| [`manage-location-permission-settings.yaml`](features/manage-location-permission-settings.yaml) | Settings-only downgrade during simulation, stopped reopen, explicit restart, denial, and coarse recovery.                                       |
+## Flows with special prerequisites
 
-Permission mechanisms are separate scenarios. The Settings feature fails when
-Android guards an active location provider; it never substitutes `setPermissions`.
-Its API calls establish and restore test state only. The API feature covers those
-permission states independently. Prefer a standalone preview for process restarts;
-verify native provider coordinates, advancing timestamps, and cleanup separately.
-Neither UI labels nor successful static flow validation prove these guarantees.
+When testing a permission transition through Android Settings, check that the
+flow performs that transition through Settings. A permission API call can
+establish the same device state while skipping the interaction under test.
+
+When a simulation flow needs the first notification permission prompt, select
+AROW as the mock-location app and reset notification consent on the confirmed
+emulator so Android can show the first-request prompt. Maestro's `notifications: unset`
+leaves the denial flags in place.
+
+```bash
+adb -s "$AROW_EMULATOR_SERIAL" shell pm revoke com.leooojrrr.AROWmobile android.permission.POST_NOTIFICATIONS
+adb -s "$AROW_EMULATOR_SERIAL" shell pm clear-permission-flags com.leooojrrr.AROWmobile android.permission.POST_NOTIFICATIONS user-set user-fixed
+```
 
 ## Run the configured suite
 
-Choose flows that exercise the change you are checking. To run the complete
-configured suite in [execution order](config.yaml), use:
+The [suite configuration](config.yaml) runs the missing-provider journey before
+selecting AROW as the mock-location app for active simulation tests. Include
+system setup by explicit filename. Subflows run through their parent flows.
+
+Before running the suite, record the emulator's current **Select mock location app**
+setting in Developer options. If AROW is selected, choose **Nothing** so the first
+mock-location check exercises the missing-provider error. Keep Developer options
+and USB debugging enabled. After the run, including failure or interruption,
+stop any active simulation, restore the original selection, and verify it in Settings.
+
+Run the suite against the confirmed emulator:
 
 ```bash
 adb -s "$AROW_EMULATOR_SERIAL" reverse tcp:8081 tcp:8081
 maestro --device "$AROW_EMULATOR_SERIAL" test .maestro
 ```
+
+When authoring flows, follow the [cleanup and recording rules](CONTEXT.md). Run
+`npm run check:validation` to validate YAML, references and suite order.

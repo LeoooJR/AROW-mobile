@@ -6,8 +6,7 @@ an intentional core capability. Preserve the relationship with AROW Desktop.
 
 ## Load guidance for the task
 
-Read the matching guides **before acting**. Multiple rows may apply. Load only
-what the task needs; do not read every linked guide by default.
+Before acting, read the guidance for each matching task.
 
 | Task                                                                                               | Required guidance                                                                                                                      |
 | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
@@ -18,7 +17,6 @@ what the task needs; do not read every linked guide by default.
 | Desktop/mobile exchange, simulation commands, applied-state reporting, transport, or compatibility | [Communication contract](docs/HOW_TO_communication_contract)                                                                           |
 | UI, styling, tokens, typography, icons, motion, interaction feedback, accessibility, or layout     | [Design authority](docs/agents/design.md)                                                                                              |
 | Creating, moving, or modifying components; acquiring Gluestack components                          | [Component context](src/components/CONTEXT.md)                                                                                         |
-| Map adapter changes                                                                                | Also read [map adapter context](src/components/adapters/map/CONTEXT.md)                                                                |
 | Shared hooks under `src/hooks`                                                                     | [Hook context](src/hooks/CONTEXT.md)                                                                                                   |
 | Files under `src/constants`                                                                        | [Constants context](src/constants/CONTEXT.md)                                                                                          |
 | Writing or changing RNTL tests                                                                     | [Installed RNTL guide](node_modules/@testing-library/react-native/docs/guides/llm-guidelines.md), then relevant installed package docs |
@@ -30,8 +28,6 @@ what the task needs; do not read every linked guide by default.
 - Only the user may edit or override design prototypes.
 - Never install or run the `gluestack-ui` CLI. Acquire components using the
   official **Manual** instructions described in the component context.
-- Validate changes proportionately and disclose failed, unavailable, or skipped
-  checks. The validation guide defines which checks apply.
 
 For local setup and build commands, consult the [development guide](docs/development.md)
 when needed.

@@ -50,9 +50,7 @@ Generation must satisfy the complete cyclic relationship before commit, and
 derived values require independent validation. Runtime retrieval becomes simpler.
 Historical desktop comparison reported catalogue loading at 65.38 ms before and
 5.27 ms after; bounds medians changed from 15.50 to 13.44 microseconds. The final
-schema-5 asset was approximately 29.47 MiB. The
-[database guide](../railway-database.md#point-visibility-classes-and-geographic-index)
-records Node 24.18.0, SQLite 3.53.1, a 2 MiB cache and 30 alternating rounds with
+schema-5 asset was approximately 29.47 MiB. The comparison used Node 24.18.0, SQLite 3.53.1, a 2 MiB cache and 30 alternating rounds with
 complete row materialization. These are desktop observations, not Android SLAs.
 
 - [Schema](../../shared/railway-reference/schema.ts),

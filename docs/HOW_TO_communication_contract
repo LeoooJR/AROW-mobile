@@ -1,37 +1,11 @@
 # AROW Mobile communication contract
 
-## Purpose
+AROW Desktop and Mobile have yet to implement this protocol. The two projects
+must agree on the message names and structures before treating them as stable.
 
-AROW Mobile is the on-device executor for simulation requests issued by AROW
-Desktop.
-
-This document describes only the contract visible to the mobile application:
-
-- what mobile must expect to receive;
-- how received commands must be interpreted;
-- what mobile must report in response;
-- how both applications remain compatible across releases.
-
-Desktop implementation details are outside the mobile application's scope.
-
-## Current status
-
-The cross-application protocol is not implemented yet. The message names and
-structures below define the target contract and must be finalized jointly before
-either repository treats them as stable.
-
-Do not claim that desktop-to-mobile synchronization, mock-location activation, or
-telemetry exchange already works end to end.
-
-## Roles
-
-Desktop communicates the **desired simulation state**.
-
-Mobile owns the **applied on-device state** and must report whether a request was
-successfully applied.
-
-Receiving a command is not the same as applying it. Desktop must not infer success
-until mobile explicitly confirms the result.
+Desktop requests the **desired simulation state**. Mobile executes the request
+on the device and reports the **applied state**. Desktop must wait for that
+confirmation before reporting success.
 
 ## Transport independence
 
