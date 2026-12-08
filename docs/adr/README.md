@@ -28,8 +28,7 @@ ADRs explain **why** a choice was made. Use the [database guide](../railway-data
 [search walkthrough](../search-to-simulation.md) for current implementation details.
 Local `CONTEXT.md` files remain working rules, not decision histories.
 
-Benchmark figures quoted here are historical desktop observations already
-documented in the database guide. They were not rerun when writing these ADRs,
+Benchmark figures quoted here are historical desktop observations. They were not rerun when writing these ADRs,
 are not Android latency guarantees and do not constitute reproducible benchmark
 artifacts. Preserve the workload and environment details when comparing future
 measurements.

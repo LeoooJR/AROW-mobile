@@ -48,7 +48,7 @@ framework-dependent logic into shared domain classes.
 
 ## Evidence and related decisions
 
-- [Search workflow and ownership](../search-to-simulation.md#where-to-look-in-code),
+- [Search workflow](../search-to-simulation.md),
   [search contracts](../../src/features/railway-reference/search/contracts.ts),
   [repository](../../src/features/railway-reference/repository.ts) and
   [entry hook](../../src/features/use-railway-reference.ts).

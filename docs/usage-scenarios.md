@@ -68,13 +68,12 @@ transitions are managed.
 - Keep stable `USE-NNN` identifiers and their matching anchors. Update an existing
   situation instead of creating a duplicate. Add variants when foreground/background,
   startup, or permission state changes the outcome.
-- Record the situation, possible consequence, actual observation, and current
-  project handling separately. A plausible consequence is not an observed bug.
+- Distinguish the situation, possible consequence and actual observation. A plausible consequence is not an observed bug.
 - Use the live-result labels `Observed gap`, `Observed recovery`,
   `Observed limitation`, and `Not yet exercised`. Code inspection alone never
   establishes a live result. Record the date, build, device, reproduction steps,
   and recovery.
-- Link the implementation and existing tests that address the situation. Name
+- Link relevant tests. Describe implementation details only when they explain a gap or recovery step. Name
   missing coverage explicitly; the presence of a test is not proof it ran in
   the exploration session.
 - Revisit entries after related changes. Update current handling, coverage, and
@@ -193,8 +192,6 @@ transitions are managed.
   fields; plus resolves the first recorded point, `499+752`. Punctuation is
   removed without explaining that normalization, which remains a usability
   limitation. This was typed input, not a clipboard-paste test.
-- **Project handling:** [Input sanitization and range validation](../src/features/railway-reference/search/milestone-input.ts)
-  and [form reset](../src/components/composites/map-toolbar/point-search-sheet/point-search-form-reducer.ts).
 - **Coverage:** Existing [input tests](../src/features/railway-reference/search/milestone-input.test.ts)
   cover sanitization/validation; this exact decimal-style journey is not in the
   configured Maestro flows. Add comma, signed numbers, partial metrics, and
@@ -210,10 +207,8 @@ transitions are managed.
   control; users may incorrectly think closing the card stops mock location.
 - **Live result:** **Observed recovery**, 2026-10-30. The card disappears but
   “Position simulée — Active” and “Arrêter la simulation” remain visible.
-- **Project handling:** [Map/location coordination](../src/features/use-map-location.ts)
-  keeps the action when simulation requires stopping, independently of selection.
 - **Coverage:** Existing [coordination tests](../src/features/use-map-location.test.ts)
-  and [lifecycle guide](../src/features/simulation/README.md) cover this distinction.
+  cover Stop availability after closing the card.
   The configured map-selection journey closes a prepared target while inactive;
   that alone does not cover closing a card during an active simulation.
 
@@ -234,9 +229,6 @@ transitions are managed.
   The development build's floating Tools button overlaps part of the exit
   control; the screenshot was retaken after using its unobstructed upper area.
 - **Screenshot:** `active-map-only.png`.
-- **Project handling:** [Map route](../src/app/index.tsx) hides the location bar
-  while map-focused; [selection hook](../src/features/use-map-selection.ts)
-  handles Android Back to exit. Hiding overlays does not stop simulation.
 - **Coverage:** [Map-focus journey](../.maestro/features/manage-map-focus.yaml)
   exercises map-only mode, and selection tests cover Back. Neither establishes
   discoverability of Stop during a running simulation.
@@ -251,9 +243,6 @@ transitions are managed.
 - **Live result:** **Observed recovery**, 2026-10-30. A service inspection while
   Home was visible found `MockLocationService` in the foreground with notification
   ID `8051`. Returning showed “Position simulée — Active” and Stop.
-- **Project handling:** [Foreground service](../modules/arow-mock-location/android/src/main/java/expo/modules/arowmocklocation/MockLocationService.kt)
-  refreshes independently of the screen. [Provider](../src/features/simulation/simulation-provider.tsx)
-  reconciles on foreground return.
 - **Coverage:** The existing [notification journey](../.maestro/journeys/manage-simulation-notification.yaml)
   exercises Home and notification return. Screen lock, process death, and task
   dismissal remain distinct cases rather than covered variants of Home.
@@ -375,11 +364,6 @@ transitions are managed.
 - **Possible consequence:** Stop, input fields, validation messages, or the sheet
   dismissal affordance becomes clipped or unreachable.
 - **Live result:** Not yet exercised.
-- **Project handling:** The [details frame](../src/components/composites/map-feature-details-card/map-feature-details-frame.tsx)
-  constrains height and scrolls metadata; the
-  [search sheet](../src/components/composites/map-toolbar/point-search-sheet/index.tsx)
-  scrolls its body and retains a footer. This does not prove usability with all
-  font/window combinations.
 - **Coverage gap:** Existing component tests and portrait journeys do not
   establish large-text landscape behavior with the keyboard open.
 
@@ -392,11 +376,6 @@ transitions are managed.
   active simulated position.
 - **Possible consequence:** Redundant preparation actions obscure the next step,
   or browsing is mistaken for changing the applied position.
-- **Project handling:** [Selection](../src/features/use-map-selection.ts) clears
-  preparation when another point is browsed; preparing a point exposes simulation
-  controls. The [metadata card](../src/components/composites/map-feature-details-card/milestone-details-card.tsx)
-  hides “Utiliser ce point” when those controls are already visible or preparation
-  is unavailable. Active simulation retains Stop independently of the viewed card.
 - **Live result:** **Observed recovery** in the development client: map preparation
   hides the action in expanded and compact cards; active neighbour browsing keeps
   Stop and hides preparation. After Stop, the browsed point requires explicit
@@ -422,10 +401,6 @@ transitions are managed.
   point is not reused for the missing record. Fast consecutive edits while a
   lookup is pending remain untested live.
 - **Screenshot:** `offline-missing-milestone.png`.
-- **Project handling:** [Milestone resolution](../src/components/composites/map-toolbar/point-search-sheet/use-milestone-resolution.ts)
-  performs an exact lookup, correlates results by ID, and ignores stale responses.
-  The footer enables selection only for a ready result. Range bounds do not
-  guarantee intermediate records.
 - **Coverage:** [Resolution tests](../src/components/composites/map-toolbar/point-search-sheet/use-milestone-resolution.test.ts)
   explicitly cover unavailable points and stale responses. Add this complete
   missing-record/correction journey to automated coverage when implementing a

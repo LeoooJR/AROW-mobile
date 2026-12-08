@@ -15,5 +15,3 @@ Zooming in reveals whole kilometres first, then half kilometres, hectometres and
 - **Simulation.** **Utiliser ce point** prepares the displayed milestone as a simulation target. Starting it takes a separate action. [Start a simulation from a milestone](search-to-simulation.md).
 
 Closing the card or hiding the selected feature's layer clears the selection and any pending target. Selecting another feature replaces it. Map-only mode hides the card until you leave that mode or tap a feature. Browsing during an active simulation keeps the Stop control available.
-
-The [native picker](../src/components/adapters/map/feature-picker.ts) identifies the tapped feature. The [screen selection logic](../src/features/use-map-selection.ts) controls which feature the map and card display.

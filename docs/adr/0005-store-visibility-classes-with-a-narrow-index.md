@@ -42,9 +42,7 @@ The exploratory desktop comparison reported approximately 29.48 MiB for the narr
 index versus 33.34 MiB for a covering index also containing `label` and
 `position_in_section`. On the dense zoom-10 viewport, median complete-result
 lookup was 31.37 ms for the original unindexed query, 2.52 ms for the narrow
-index and 0.81 ms for covering. These historical figures come from the
-[database guide](../railway-database.md#point-visibility-classes-and-geographic-index);
-they are not new measurements or Android guarantees.
+index and 0.81 ms for covering. These measurements describe desktop SQLite performance.
 
 The covering version was faster. We deliberately chose the smaller starting
 footprint with strong measured performance. An expression index was considered,

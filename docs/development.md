@@ -180,6 +180,5 @@ npx prettier --check --ignore-path /dev/null README.md docs/development.md
 ```
 
 See [Android testing](../.maestro/README.md) for emulator setup and Maestro
-journeys. For deeper context, see the [simulation lifecycle](../src/features/simulation/README.md),
-[Android icon artwork](../assets/images/ANDROID-ICON.md), and
+journeys. See also [Android icon artwork](../assets/images/ANDROID-ICON.md) and the
 [desktop/mobile communication contract](HOW_TO_communication_contract).

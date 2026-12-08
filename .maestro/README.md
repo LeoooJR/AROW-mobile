@@ -73,6 +73,16 @@ permission states independently. Prefer a standalone preview for process restart
 verify native provider coordinates, advancing timestamps, and cleanup separately.
 Neither UI labels nor successful static flow validation prove these guarantees.
 
+Before running the [notification permission journey](journeys/manage-simulation-notification.yaml),
+select AROW as the mock-location app. Reset notification consent on the confirmed
+emulator so Android can show the first-request prompt. Maestro's `notifications: unset`
+leaves the denial flags in place.
+
+```bash
+adb -s "$AROW_EMULATOR_SERIAL" shell pm revoke com.leooojrrr.AROWmobile android.permission.POST_NOTIFICATIONS
+adb -s "$AROW_EMULATOR_SERIAL" shell pm clear-permission-flags com.leooojrrr.AROWmobile android.permission.POST_NOTIFICATIONS user-set user-fixed
+```
+
 ## Run the configured suite
 
 Choose flows that exercise the change you are checking. To run the complete
