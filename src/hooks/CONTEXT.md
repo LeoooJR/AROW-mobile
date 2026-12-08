@@ -52,7 +52,7 @@ or components. Neither role may import feature or domain modules, and circular
 dependencies are not allowed.
 
 Feature entry hooks live directly under `src/features`, beside the directories
-containing their supporting logic. See the [feature context](../features/CONTEXT.md).
+containing their supporting logic. See the [feature layout decision](../../docs/adr/0008-consolidate-railway-reference-feature-ownership.md#decision).
 Feature-owned providers and contexts stay in their feature directories.
 Application-wide infrastructure contexts belong in `src/contexts`.
 
