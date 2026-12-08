@@ -1,8 +1,7 @@
 # Repository tooling
 
-Keep tools with the environment and responsibility they serve. Run commands from
-the repository root. These tools do not belong to the mobile application's
-runtime source.
+Run commands from the repository root. To add a tool, choose its directory by
+where it runs and whether EAS Build needs it.
 
 | Area           | Responsibility                                                                                                         | Sent to EAS Build? |
 | -------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------ |
@@ -12,12 +11,6 @@ runtime source.
 | `ci/`          | Architecture rules, validation-tooling checks, and EAS archive contract tests                                          | No                 |
 | `development/` | Local Android builds, release previews, and Metro startup                                                              | No                 |
 | `local/`       | Disposable task-specific investigations; only `.gitkeep` is tracked                                                    | No                 |
-
-Live application tests remain in [`.maestro/`](../.maestro/README.md), with their
-own journeys, features, setup, and reusable subflows. `ci/` checks their structure
-without running a device. `development/` prepares a local build/server; it does
-not establish that a live test passed. Read the [Android workflow](../docs/agents/android.md)
-before device operations.
 
 ## Commands and environments
 
@@ -32,14 +25,13 @@ before device operations.
 | `npm test`                       | Full local Jest tests, with the normal dataset precheck                                                      |
 | `npm run test:e2e`               | Full configured Maestro suite; see the Maestro guide for an individual flow or explicit device selection     |
 
-GitHub Actions runs `check` and `test:ci` in separate jobs. It does not download
-production datasets or run an emulator. Node HTTP integration tests use temporary
-loopback servers and require permission to listen on localhost.
+CI runs `check` and `test:ci` independently. HTTP integration tests need
+permission to listen on localhost. To exercise the app on a device, follow the
+[Android workflow](../docs/agents/android.md) and [Maestro guide](../.maestro/README.md).
 
-The local shell entry points live in `development/`. They require an explicit,
-already booted AVD for build/install operations. `script/build_and_run.sh` remains
-a small compatibility launcher for existing generated Codex actions and approval
-rules; new documentation uses the canonical `development/` paths.
+For local builds, use [the development helpers](../docs/development.md#get-started)
+with an explicitly selected, booted AVD. Existing Codex actions use the
+`script/build_and_run.sh` compatibility launcher.
 
 ## Dependencies and upload boundary
 
@@ -57,32 +49,16 @@ Tests and Markdown are still excluded by the global rules. Put a new tool in its
 owning area: normal additions need no ignore-file change. A genuinely new area
 needs an explicit ownership/boundary decision and starts excluded from EAS.
 
-The import report remains local. Local data validation still requires it; the
-remote hook verifies only the GeoJSON and SQLite actually included in the
-archive.
-
-Run `npm run test:eas-archive` after preparing the railway assets. The
-[archive check](ci/check-eas-build-archive.ts) uses the pinned EAS CLI to copy a
-fixture with the generated runtime assets. It checks inclusion and exclusion
-rules and runs the actual post-install hook from the copied tree. Fixture-based
-data tests cover the asset validator in CI without the generated dataset.
+After preparing the railway assets, run `npm run test:eas-archive` to verify the
+upload contents and run the post-install hook from the copied tree.
 
 ## Local experiments
 
-Tracked scripts are reusable project tooling. A script needed only to investigate a task belongs in
-`script/local/`. Only its `.gitkeep` is versioned; Git, EAS, lint, formatting,
-TypeScript, architecture checks, and test discovery exclude its contents.
+Use `script/local/` for a one-off investigation and `.maestro/artifacts/` for
+diagnostic output. Both are ignored. Use repository-relative paths and explicit
+emulator serials. Keep maintained imports and documentation links independent
+of these local files so they work on a fresh checkout.
 
-Use repository-relative paths and explicit emulator serials. Save diagnostic
-outputs in `.maestro/artifacts/`, not alongside maintained sources. Do not link
-tracked documentation or tests to a local script: it will be absent from a
-fresh checkout. Preserve useful conclusions as concise coverage limitations or
-reusable instructions.
-
-Maintained code and tests must not import local scripts; the architecture check
-rejects those dependencies even when the experiment happens to exist locally.
-
-Promote an experiment only when there is a recurring project need, a stable
-interface, appropriate tests, and an explicit maintained validation command.
-Then move it into the owning area and document exactly which guarantees it checks.
-`npm run check:validation` rejects task-local files added with `git add -f`.
+Promote a script when a recurring task needs it. Move it to the owning area,
+give it a stable interface and tests, and document the validation command and
+what it proves. `npm run check:validation` rejects force-added local files.

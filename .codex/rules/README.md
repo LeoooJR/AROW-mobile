@@ -1,19 +1,22 @@
-# Shared project rules
+# Codex command rules
 
-These command rules are committed with the repository and are intended for all
-AROW contributors. Run matching commands from the repository root and expose
-`adb`, `android`, `maestro`, `npx`, and other required tools through `PATH`.
-Never add a coworker's home directory, SDK installation path, or host-specific
-temporary directory to a project rule.
+Use these rules when running AROW development commands from the repository root.
+Keep tool names resolvable through `PATH` so the same rules work across contributor
+machines. Keep home directories, local SDK paths and host-specific temporary
+paths out of shared rules.
 
-The Android rules deliberately require explicit `emulator-*` serials for
-mutating operations so a command cannot silently target a connected physical
-device. Read-only `android screen capture` is the exception and may inspect the
-Android CLI's active target without an approval round trip. When the supported
-emulator range changes, update the serial collections and their `match` and
-`not_match` examples together. Keep generated screenshots and recordings under
-`.maestro/artifacts/`, which is excluded from version control.
+## Android targets
 
-After changing a rule, validate representative allowed and rejected commands
-with `codex execpolicy check`, loading every file in this directory. A rejected
-physical-device example must remain unmatched.
+Confirm the emulator before a device change and pass its supported serial
+explicitly. Read-only `android screen capture` can inspect the Android CLI's
+active target. Save screenshots and recordings in `.maestro/artifacts/`.
+See the [Android workflow](../../docs/agents/android.md) for authorization and cleanup.
+
+## Check a rule change
+
+When changing the supported emulator range, update the serial lists and their
+`match` and `not_match` examples together. Run `codex execpolicy check` with
+a separate `--rules` argument for every rule file in this directory. Check both
+an allowed emulator command and its physical-device counterpart. The emulator
+command should match the intended rule and the physical-device command should
+remain unmatched.

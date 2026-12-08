@@ -1,37 +1,25 @@
 # Architecture Decision Records
 
-These records capture the context, choices and trade-offs behind AROW Mobile's
-railway-reference optimisations and related architectural changes.
-
-The initial records were written retrospectively from decisions accepted in the
-development discussion and checked against the implementation. **Recorded** is
-the documentation date, not a reconstructed approval or deployment date. Their
-numbers group related decisions; they do not establish release chronology.
+Use these records to understand a design choice before changing it. Each record
+gives the rationale, alternatives, evidence and status. The initial records
+were written retrospectively. Their dates indicate when the decisions were
+documented, and their numbers group related topics.
 
 ## Index
 
-| ADR                                                                              | Decision                                                         | Status   | Recorded   |
-| -------------------------------------------------------------------------------- | ---------------------------------------------------------------- | -------- | ---------- |
-| [0001](0001-generate-and-version-the-reference-asset.md)                         | Generate and version an immutable reference asset                | Accepted | 2026-10-27 |
-| [0002](0002-import-numerical-pks-with-audited-first-occurrence-deduplication.md) | Import numerical PKs with audited first-occurrence deduplication | Accepted | 2026-10-27 |
-| [0003](0003-precompute-section-totals-and-point-ordinals.md)                     | Precompute section totals and point ordinals                     | Accepted | 2026-10-27 |
-| [0004](0004-load-visible-points-from-sqlite.md)                                  | Load visible points from SQLite with progressive display         | Accepted | 2026-10-27 |
-| [0005](0005-store-visibility-classes-with-a-narrow-index.md)                     | Store visibility classes with a narrow geographic index          | Accepted | 2026-10-27 |
-| [0006](0006-reference-recorded-section-endpoints.md)                             | Reference recorded section endpoints with deferred foreign keys  | Accepted | 2026-10-27 |
-| [0007](0007-centralise-native-map-feature-picking.md)                            | Centralise native map feature picking                            | Accepted | 2026-10-27 |
-| [0008](0008-consolidate-railway-reference-feature-ownership.md)                  | Consolidate railway-reference ownership and feature entry hooks  | Accepted | 2026-10-27 |
+- [0001 · Generate and version an immutable reference asset](0001-generate-and-version-the-reference-asset.md)
+- [0002 · Import numerical PKs with audited first-occurrence deduplication](0002-import-numerical-pks-with-audited-first-occurrence-deduplication.md)
+- [0003 · Precompute section totals and point ordinals](0003-precompute-section-totals-and-point-ordinals.md)
+- [0004 · Load visible points from SQLite with progressive display](0004-load-visible-points-from-sqlite.md)
+- [0005 · Store visibility classes with a narrow geographic index](0005-store-visibility-classes-with-a-narrow-index.md)
+- [0006 · Reference recorded section endpoints with deferred foreign keys](0006-reference-recorded-section-endpoints.md)
+- [0007 · Centralise native map feature picking](0007-centralise-native-map-feature-picking.md)
+- [0008 · Consolidate railway-reference ownership and feature entry hooks](0008-consolidate-railway-reference-feature-ownership.md)
 
-## Reading the records
-
-ADRs explain **why** a choice was made. Use the [database guide](../railway-database.md),
-[map interaction guide](../map-interactivity.md) and
-[search walkthrough](../search-to-simulation.md) for current implementation details.
-Local `CONTEXT.md` files remain working rules, not decision histories.
-
-Benchmark figures quoted here are historical desktop observations. They were not rerun when writing these ADRs,
-are not Android latency guarantees and do not constitute reproducible benchmark
-artifacts. Preserve the workload and environment details when comparing future
-measurements.
+For current behavior, see the [database guide](../railway-database.md),
+[map interactions](../map-interactivity.md) or [search walkthrough](../search-to-simulation.md).
+The recorded benchmarks describe historical desktop workloads. Compare future
+measurements under documented conditions and verify Android performance separately.
 
 ## Adding or replacing a decision
 
