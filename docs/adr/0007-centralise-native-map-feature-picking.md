@@ -27,8 +27,8 @@ visible railways in rendered order only if no marker qualifies.
 Share visible radius and stroke constants with hit testing, adding the agreed
 zoom-dependent tolerance. Apply that same tolerance to the larger selected
 circle. Use native density-independent coordinates without an extra PixelRatio
-conversion. Keep the railway's 44×44 dp query window. Current numeric values are
-documented in the [interaction guide](../map-interactivity.md#marker-targets-and-railway-fallback).
+conversion. Keep the railway's 44×44 dp query window. The [hit policy](../../src/components/adapters/map/hit-policy.ts) defines the
+current dimensions.
 
 Invalidate pending work after newer taps, camera, selection, source or visibility
 changes, style reloads and unmount. Empty hits, failed queries and stale responses

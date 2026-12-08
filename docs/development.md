@@ -25,14 +25,9 @@ Generated assets stay outside version control. If startup reports missing or
 invalid assets, rerun `npm run database:setup`. Prepare these assets before an EAS
 build too: the upload includes them and the remote build validates them.
 
-The CSV import accepts every marker type with a supported numerical PK. It
-keeps the first source occurrence of each section/position and writes the
-detailed `src/statics/railway_reference.import-report.json` alongside the assets.
-**Duplicate filtering has been applied: first CSV occurrence wins.** See the
+If the generated points differ from the source CSV, consult the
 [import policy and audit trail](railway-database.md#import-policy-and-audit-trail)
-before changing how points are selected. Generation verifies SQLite points directly
-against the accepted CSV records. The app renders points queried from SQLite for
-the current viewport, from zoom 10 while the point layer is visible.
+to see which rows were retained and why.
 
 Start and boot your Android emulator, then build and open the development client:
 
@@ -171,7 +166,6 @@ application type check, and an independent Node-only shared type check.
 schema suites. Fixture-based tooling and in-memory repository tests remain
 included. Ordinary `npm test` retains the full local suite and asset precheck.
 
-Maestro flows are categorized in [the Maestro guide](../.maestro/README.md).
 Task-only diagnostic scripts belong in the ignored `script/local/` workspace;
 see [script ownership](../script/README.md). They are excluded from code checks,
 test discovery, and EAS uploads. Only the placeholder is versioned.

@@ -1,16 +1,12 @@
 # Unexpected everyday usage scenarios
 
-This index records accidental, ordinary-user situations that can expose gaps in
-AROW Mobile. Its purpose is discovery and durable coverage tracking, not a list
-of security attacks or a claim that every entry is fixed.
+Use this index to find what happened on a device, which tests cover the
+scenario, and what still needs verification.
 
 ## Coverage and handling at a glance
 
-**App handling: 7 managed, 6 partially managed, 3 unverified.**
-**Automated coverage: 1 covered, 14 partial, 1 missing.**
-Assessment baseline: `8e5a809` plus working-tree changes; evidence and limitations are in each entry.
-
-Handling and automated coverage are separate:
+The original assessment used `8e5a809` plus working-tree changes. Each entry
+records its own observations. Handling and automated coverage are rated separately.
 
 - **Managed:** The primary observed behavior works. Broader variants may still
   need verification; missing automation remains open.
@@ -65,8 +61,7 @@ transitions are managed.
 ## Maintaining this index
 
 - Update the overview's handling status, automation status, next action, and
-  assessment baseline whenever an entry changes. Keep counts consistent with
-  the rows. Move a row between groups only when evidence supports the change.
+  evidence whenever an entry changes. Move a row between groups only when evidence supports the change.
 - Mark automation Covered only for the scenario's stated scope, with the journey
   linked in its detailed entry. Record test execution separately. Close a handling
   gap only after documenting its resolution and verification.
@@ -302,7 +297,7 @@ transitions are managed.
   after Android restarts the process, or reporting stopped with owned providers
   still installed. Denied access must not appear to start simulation.
 - **Project handling:** [Readiness and cleanup](../modules/arow-mock-location/android/src/main/java/expo/modules/arowmocklocation/MockLocationEngine.kt)
-  accept coarse or fine access; neither permission rejects Start. The device
+  accept coarse or fine access. Start requires at least one of the two. The device
   marker uses Android's returned position and the existing accuracy display.
   Simulation injects database milestone coordinates independently; Android owns
   receiving applications' precision policy. A restarted process cleans recovered

@@ -3,10 +3,6 @@
 This directory is the application-owned UI boundary. Read this file before
 creating, moving, or modifying a component under `src/components`.
 
-Keep this context about component authoring rules, boundaries and pitfalls.
-Document component behavior and implementation walkthroughs elsewhere. Capture
-iteration lessons as reusable instructions, not dependency snapshots or changelogs.
-
 ## What belongs here
 
 Every extracted React component belongs under `src/components`, whether it is

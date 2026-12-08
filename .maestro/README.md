@@ -24,39 +24,15 @@ mock-location module.
 
 ## One-time setup
 
-You need Node.js 24 or newer, the Android SDK and `android` CLI, ADB, Maestro,
-and an Android virtual device (AVD). Install the project dependencies and
-prepare the bundled railway reference if you have not done so already:
-
-```bash
-npm install
-npm run database:setup
-```
-
-Start an AVD from Android Studio's Device Manager or with the CLI. For example:
-
-```bash
-android emulator start medium_phone
-adb devices -l
-```
-
-Confirm that the listed serial starts with `emulator-`. Use that exact serial
-for Maestro; `emulator-5554` below is only an example. Install the development
-client on the AVD the first time, and rebuild it after native-module or Expo
-configuration changes:
-
-```bash
-npx expo run:android --device medium_phone
-```
-
-Replace `medium_phone` with your AVD's name. This build command may also start
-Metro. If it does, use that server for the first flow or stop it with `Ctrl+C`
-before starting the helper below. See the project
-[setup instructions](../README.md#get-started) if the railway assets are missing.
+Follow the [Android development setup](../docs/development.md#get-started) to
+prepare the railway assets and install the development client on a booted AVD.
+Install Maestro if needed. Run `adb devices -l` and identify the serial for
+that same emulator. Use the AVD name for the build helper and the
+`emulator-*` serial for Maestro.
 
 ## Run a flow
 
-In one terminal, start Metro and leave it running:
+Reuse the Metro server from the build helper. If it has stopped, start it in one terminal and leave it running:
 
 ```bash
 ./script/development/start_dev_client.sh --dev-client
@@ -73,6 +49,9 @@ In another terminal, select the confirmed emulator and run the flow you need:
 export AROW_EMULATOR_SERIAL=emulator-5554
 maestro --device "$AROW_EMULATOR_SERIAL" test .maestro/journeys/manage-location-permission.yaml
 ```
+
+Choose a flow by the behavior you want to exercise. For the full suite, see the
+[configured flow order](config.yaml).
 
 | Flow                                                                                            | What it exercises                                                                                                                               |
 | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |

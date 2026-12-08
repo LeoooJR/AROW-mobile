@@ -3,10 +3,6 @@
 These instructions apply to the Maestro configuration and flows under
 `.maestro/`.
 
-Keep this context about authoring, running and maintaining journeys. Put product
-walkthroughs and past validation results in regular documentation or review
-artifacts. Add lessons here as reusable test-maintenance rules.
-
 ## Journey maintenance
 
 - Use `journeys/` for end-to-end user goals, `features/` for focused regression
@@ -70,23 +66,9 @@ dedicated review artifact:
 maestro --device emulator-5554 record --local .maestro/journeys/mock-phone-location.yaml .maestro/artifacts/arow-e2e-recording.mp4
 ```
 
-For the standalone map-feature selection flow:
-
-```bash
-maestro --device emulator-5554 record --local .maestro/features/manage-map-feature-selection.yaml .maestro/artifacts/map-feature-selection-e2e-recording.mp4
-```
-
-For the standalone map-layer feature flow:
-
-```bash
-maestro --device emulator-5554 record --local .maestro/features/manage-map-layers.yaml .maestro/artifacts/map-layers-e2e-recording.mp4
-```
-
-For the standalone map-focus feature flow:
-
-```bash
-maestro --device emulator-5554 record --local .maestro/features/manage-map-focus.yaml .maestro/artifacts/map-focus-e2e-recording.mp4
-```
+For another feature, substitute its flow path and give the recording its own
+filename under `.maestro/artifacts/`. For example, record
+`.maestro/features/manage-map-layers.yaml` as `map-layers-e2e-recording.mp4`.
 
 Present the video only when the recorded flow passes. If Maestro's local
 recorder fails or cannot render a usable video, use ADB as the fallback. Start

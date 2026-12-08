@@ -30,7 +30,7 @@ before device operations.
 | `npm run check`                  | Local/CI architecture, validation layout, formatting, lint, and type checks                                  |
 | `npm run test:ci`                | Asset-independent Jest tests; no dataset download, Metro, or emulator                                        |
 | `npm test`                       | Full local Jest tests, with the normal dataset precheck                                                      |
-| `npm run test:e2e`               | Live Maestro tests; requires explicit device preparation and scenario selection                              |
+| `npm run test:e2e`               | Full configured Maestro suite; see the Maestro guide for an individual flow or explicit device selection     |
 
 GitHub Actions runs `check` and `test:ci` in separate jobs. It does not download
 production datasets or run an emulator. Node HTTP integration tests use temporary
@@ -59,8 +59,7 @@ needs an explicit ownership/boundary decision and starts excluded from EAS.
 
 The import report remains local. Local data validation still requires it; the
 remote hook verifies only the GeoJSON and SQLite actually included in the
-archive. The reference-data policy, schema checks, pinned snapshot, and generated
-outputs remain unchanged.
+archive.
 
 Run `npm run test:eas-archive` after preparing the railway assets. The
 [archive check](ci/check-eas-build-archive.ts) uses the pinned EAS CLI to copy a

@@ -6,8 +6,7 @@ an intentional core capability. Preserve the relationship with AROW Desktop.
 
 ## Load guidance for the task
 
-Read the matching guides **before acting**. Multiple rows may apply. Load only
-what the task needs; do not read every linked guide by default.
+Before acting, read the guidance for each matching task.
 
 | Task                                                                                               | Required guidance                                                                                                                      |
 | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
@@ -29,8 +28,6 @@ what the task needs; do not read every linked guide by default.
 - Only the user may edit or override design prototypes.
 - Never install or run the `gluestack-ui` CLI. Acquire components using the
   official **Manual** instructions described in the component context.
-- Validate changes proportionately and disclose failed, unavailable, or skipped
-  checks. The validation guide defines which checks apply.
 
 For local setup and build commands, consult the [development guide](docs/development.md)
 when needed.
