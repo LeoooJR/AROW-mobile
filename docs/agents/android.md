@@ -76,11 +76,13 @@ Select flows that exercise the changed behavior and plausible regressions.
 Inspect their assertions and the affected code paths, then briefly explain the
 selection before running them. Do not run the entire configured suite by default.
 
-For example, a simulation native-contract change requires
-`.maestro/journeys/mock-phone-location.yaml`; map selection, layer visibility, and
-map-only flows are required only if their behavior may be affected. Expand the
-selection when shared behavior changes, or run the entire suite when the scope
-warrants it or the user requests it.
+For simulation changes, select a check that reaches the affected native behavior:
+
+- For missing mock-app selection, use the [readiness failure journey](../../.maestro/journeys/mock-phone-location.yaml).
+- For a successful Start, use a flow that starts simulation, such as the [location accuracy flow](../../.maestro/features/manage-location-accuracy.yaml). If the change affects injection, independently verify the native fix coordinates and advancing timestamps.
+- For Stop or cleanup, use the affected path, such as [Stop from the notification](../../.maestro/features/stop-simulation-from-notification.yaml). Verify service shutdown and removal of owned providers on the emulator. If cleanup fails, check that the app still offers a retry.
+
+Run the full configured suite when shared behavior warrants it or the user requests it.
 
 Every selected flow must pass before reporting task validation as successful.
 Report which flows ran and any coverage gaps requiring focused live checks.

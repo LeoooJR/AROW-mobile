@@ -52,7 +52,13 @@ The [suite configuration](config.yaml) runs the missing-provider journey before
 selecting AROW as the mock-location app for active simulation tests. Include
 system setup by explicit filename. Subflows run through their parent flows.
 
-To run the suite against the confirmed emulator:
+Before running the suite, record the emulator's current **Select mock location app**
+setting in Developer options. If AROW is selected, choose **Nothing** so the first
+mock-location check exercises the missing-provider error. Keep Developer options
+and USB debugging enabled. After the run, including failure or interruption,
+stop any active simulation, restore the original selection, and verify it in Settings.
+
+Run the suite against the confirmed emulator:
 
 ```bash
 adb -s "$AROW_EMULATOR_SERIAL" reverse tcp:8081 tcp:8081
