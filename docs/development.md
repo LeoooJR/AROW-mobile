@@ -1,5 +1,8 @@
 # Develop AROW Mobile
 
+For [static checks and CI tests](#code-quality-and-testing), you can skip
+Android setup and the railway data download.
+
 ## Get started
 
 Run commands from the repository root. You need Node.js 24 or newer, npm, Java,
@@ -21,9 +24,13 @@ the Android SDK, the `android` CLI, and an Android Virtual Device (AVD).
    ./script/development/build_dev_client.sh --device medium_phone
    ```
 
-To test location simulation, enable Android location services, grant AROW
-approximate or precise location access, and select **AROW-mobile** as the mock
-location app in Developer options. [Try a recorded milestone](search-to-simulation.md).
+Once the map opens, choose how to test it.
+
+- To [simulate a recorded milestone](search-to-simulation.md), follow the
+  walkthrough to select AROW as the mock location app.
+- To [run Maestro](../.maestro/README.md), use the initial settings for your
+  flow. The configured suite checks the missing-provider error before it
+  selects AROW.
 
 ## Everyday development
 
@@ -40,10 +47,15 @@ the development build command on the booted emulator.
 
 ## Code quality and testing
 
-- Run `npm run check` for static checks and `npm run test:ci` for tests that
-  run without the production railway data.
-- If the change depends on the bundled data, prepare the assets and run
-  `npm test` for the full local suite.
+From the repository root, install dependencies with `npm ci` using Node.js 24
+or newer. Run `npm run check` for static checks, then choose a test suite.
+
+- For changes independent of the bundled railway data, run `npm run test:ci`.
+  The [CI suite](../jest.ci.config.js) skips the bundled GeoJSON and SQLite
+  schema tests.
+- For changes that depend on the bundled data, run `npm test`. If the assets
+  or import report are missing, run `npm run database:setup` first. The full
+  suite validates them before Jest starts.
 - For app behavior, exercise the change on the emulator. Use the
   [validation guide](agents/validation.md) to choose additional checks and the
   [Maestro guide](../.maestro/README.md) to run a matching journey.

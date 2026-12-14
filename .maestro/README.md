@@ -12,19 +12,33 @@ Install Maestro if needed. Run `adb devices -l` and identify the serial for
 that same emulator. Use the AVD name for the build helper and the
 `emulator-*` serial for Maestro.
 
-## Run a flow
+Set the serial in the terminal where you'll run Maestro. Replace the example
+with the serial you confirmed.
 
-The development client uses Metro on port 8081. Reuse the Metro server from the build helper. If it has stopped, start it in one terminal and leave it running:
+```bash
+export AROW_EMULATOR_SERIAL=emulator-5554
+```
+
+The development client uses Metro on port 8081. Reuse the Metro server from the
+build helper. If it has stopped, restart it in a separate terminal and leave it
+running.
 
 ```bash
 ./script/development/start_dev_client.sh --dev-client
 ```
 
-In another terminal, set the confirmed emulator serial and the repository-relative
-path of the flow you selected. Replace both example values before running.
+## Run a flow
+
+Check **Select mock location app** in Developer options before picking a
+simulation test. [Resolve a milestone with location access](journeys/mock-phone-location.yaml)
+expects AROW to be unselected and checks the start error.
+[Simulate milestones across permission API changes](features/manage-location-accuracy.yaml)
+requires AROW to be selected and checks the running and stopped controls.
+
+In the terminal with the confirmed serial, replace the example path with the
+repository-relative path of your flow.
 
 ```bash
-export AROW_EMULATOR_SERIAL=emulator-5554
 export AROW_FLOW=".maestro/<directory>/<flow>.yaml"
 maestro --device "$AROW_EMULATOR_SERIAL" test "$AROW_FLOW"
 ```

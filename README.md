@@ -13,11 +13,10 @@ companion to AROW Desktop. Data exchange between the two applications is planned
 
 ## Get started
 
-Follow the [Android setup guide](docs/development.md#get-started) to launch the
-app on an emulator and enable mock location. For a first simulation, search for
-line `893000`, choose section `1`, and enter **PK 509+000**. Choose **Utiliser ce
-point**, then **Démarrer la simulation**. Stop the simulation when you finish.
-[Search to simulation](docs/search-to-simulation.md)
+1. [Launch AROW on an Android emulator](docs/development.md#get-started).
+2. [Simulate a recorded milestone](docs/search-to-simulation.md) on line
+   `893000`. You'll find **PK 509+000**, check its coordinates on the map,
+   then start and stop the simulation.
 
 ## Project guides
 
