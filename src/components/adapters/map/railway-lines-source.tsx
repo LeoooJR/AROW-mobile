@@ -7,7 +7,7 @@ import { type ReactElement } from "react";
 import { useColorScheme } from "react-native";
 
 import { MAP_LAYER_IDS } from "@/components/adapters/map/layer-ids";
-import { RailwaySectionId } from "@shared/railway-domain/railway-section-id";
+import { RailwaySectionId } from "@arow/contract/domain/railway-section-id";
 import { resolveColorTheme } from "@/utils/color-theme";
 
 export interface RailwayLinesSourceProps {

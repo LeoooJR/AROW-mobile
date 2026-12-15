@@ -53,8 +53,8 @@ Historical desktop comparison reported catalogue loading at 65.38 ms before and
 schema-5 asset was approximately 29.47 MiB. The comparison used Node 24.18.0, SQLite 3.53.1, a 2 MiB cache and 30 alternating rounds with
 complete row materialization. These are desktop observations, not Android SLAs.
 
-- [Schema](../../shared/railway-reference/schema.ts),
-  [independent extrema validation](../../script/shared/railway-reference/section-endpoints.ts)
-  and [runtime joins](../../src/features/railway-reference/sqlite/queries.ts).
+- [Schema](https://github.com/LeoooJR/AROW-contract/blob/main/src/reference/schema.ts),
+  [independent extrema validation](https://github.com/LeoooJR/AROW-contract/blob/main/src/preparation/snapshot/section-endpoints.ts)
+  and [runtime joins](https://github.com/LeoooJR/AROW-contract/blob/main/src/reference/queries.ts).
 - Extends [section totals](0003-precompute-section-totals-and-point-ordinals.md)
   and uses [versioned imports](0001-generate-and-version-the-reference-asset.md).

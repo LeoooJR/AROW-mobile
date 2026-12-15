@@ -1,6 +1,6 @@
 import { outOfRangeMilestoneResolution } from "@/features/railway-reference/search/resolution-messages";
-import type { RailwaySection } from "@shared/railway-domain/railway-section";
-import { parseMilestoneLabel } from "@shared/railway-domain/kilometric-position";
+import type { RailwaySection } from "@arow/contract/domain/railway-section";
+import { parseMilestoneInputLabel } from "@arow/contract/domain/kilometric-position";
 
 import type { MilestoneInputResolution } from "./contracts";
 
@@ -20,7 +20,7 @@ export function parsePastedMilestone(
   value: string,
 ): { readonly kilometer: string; readonly metric: string } | undefined {
   const normalized = value.trim().replace(/^PK\s*/i, "");
-  const parsed = parseMilestoneLabel(normalized);
+  const parsed = parseMilestoneInputLabel(normalized);
   if (parsed === undefined) {
     return undefined;
   }
@@ -46,7 +46,7 @@ export function validateMilestoneInput(
     return { status: "incomplete" };
   }
 
-  const parsed = parseMilestoneLabel(`${kilometerInput}+${metricInput}`);
+  const parsed = parseMilestoneInputLabel(`${kilometerInput}+${metricInput}`);
   if (parsed === undefined) {
     return { status: "incomplete" };
   }

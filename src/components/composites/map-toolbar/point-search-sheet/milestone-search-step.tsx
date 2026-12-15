@@ -8,8 +8,8 @@ import PointSearchStepHeader from "@/components/composites/map-toolbar/point-sea
 import TextField from "@/components/primitives/text-field";
 import type { MilestoneResolution } from "@/features/railway-reference/search/contracts";
 import { validateMilestoneInput } from "@/features/railway-reference/search/milestone-input";
-import type { Railway } from "@shared/railway-domain/railway";
-import type { RailwaySection } from "@shared/railway-domain/railway-section";
+import type { Railway } from "@arow/contract/domain/railway";
+import type { RailwaySection } from "@arow/contract/domain/railway-section";
 
 interface MilestoneSearchStepProps {
   readonly kilometer: string;

@@ -3,20 +3,20 @@
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { MILESTONE_DISPLAY_CLASSES } from "../milestone-display";
-import { validatePointDisplayMetadata } from "../../../../script/shared/railway-reference/point-display-metadata";
+import { validatePointDisplayMetadata } from "@arow/contract/node/snapshot/point-display-metadata";
 
 import {
   KILOMETRIC_POINTS_TABLE,
   RAILWAY_SECTIONS_TABLE,
   createTableSql,
   type RailwayReferenceTableDescriptor,
-} from "@shared/railway-reference/schema";
+} from "@arow/contract/reference/schema";
 import {
   FIND_MILESTONE_QUERY,
   FIND_RAILWAY_MILESTONE_BOUNDS_QUERY,
   LOAD_SEARCHABLE_RAILWAYS_QUERY,
   visibleMilestonesQuery,
-} from "@/features/railway-reference/sqlite/queries";
+} from "@arow/contract/reference/queries";
 import { searchableSectionRowsToRailways } from "@/features/railway-reference/mapping/railway-mapper";
 
 const databasePath = path.join(

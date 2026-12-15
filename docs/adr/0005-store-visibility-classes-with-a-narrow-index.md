@@ -62,8 +62,8 @@ the application has no reference-data writes.
 
 ## Related implementation and decisions
 
-- [Classification](../../shared/railway-reference/milestone-visibility-class.ts),
-  [index creation](../../script/data/railway-reference/queries.ts) and
-  [independent validation](../../script/shared/railway-reference/point-display-metadata.ts).
+- [Classification](https://github.com/LeoooJR/AROW-contract/blob/main/src/reference/milestone-visibility-class.ts),
+  [index creation](https://github.com/LeoooJR/AROW-contract/blob/main/src/preparation/import/queries.ts) and
+  [independent validation](https://github.com/LeoooJR/AROW-contract/blob/main/src/preparation/snapshot/point-display-metadata.ts).
 - Optimises [ADR-0004](0004-load-visible-points-from-sqlite.md) under the
   [asset lifecycle](0001-generate-and-version-the-reference-asset.md).

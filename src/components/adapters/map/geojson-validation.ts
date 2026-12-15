@@ -1,7 +1,7 @@
 import type { Position } from "geojson";
 
-import type { GeographicCoordinates } from "@shared/geographic-coordinates";
-import { isLatitude, isLongitude } from "@shared/value-validation";
+import type { GeographicCoordinates } from "@arow/contract/coordinates";
+import { isLatitude, isLongitude } from "@arow/contract/value-validation";
 
 export function geographicCoordinatesFromPosition(
   position: Position,

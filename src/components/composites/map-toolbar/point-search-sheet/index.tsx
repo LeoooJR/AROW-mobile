@@ -13,7 +13,7 @@ import PointSearchFooter from "@/components/composites/map-toolbar/point-search-
 import PointSearchForm from "@/components/composites/map-toolbar/point-search-sheet/point-search-form";
 import PointSearchSheetHeader from "@/components/composites/map-toolbar/point-search-sheet/point-search-sheet-header";
 import usePointSearchForm from "@/components/composites/map-toolbar/point-search-sheet/use-point-search-form";
-import type { Milestone } from "@shared/railway-domain/milestone";
+import type { Milestone } from "@arow/contract/domain/milestone";
 import type { MilestoneSearchModel } from "@/features/railway-reference/search/contracts";
 import { resolveColorTheme } from "@/utils/color-theme";
 

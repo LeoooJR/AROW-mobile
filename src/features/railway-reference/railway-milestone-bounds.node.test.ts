@@ -1,7 +1,7 @@
 /** @jest-environment node */
 import { DatabaseSync } from "node:sqlite";
 import type { SQLiteDatabase } from "expo-sqlite";
-import { RailwaySectionId } from "@shared/railway-domain/railway-section-id";
+import { RailwaySectionId } from "@arow/contract/domain/railway-section-id";
 import { findRailwayMilestoneBounds } from "./repository";
 
 test("uses numeric PK bounds within the exact section, including empty and single-point sections", async () => {

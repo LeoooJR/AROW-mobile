@@ -1,11 +1,11 @@
 import type { MapLayerVisibility } from "@/components/adapters/map/layer-visibility";
 import type { MapFeature } from "@/types/map-feature";
 import type { MapViewport } from "@/types/map-viewport";
-import type { Milestone } from "@shared/railway-domain/milestone";
+import type { Milestone } from "@arow/contract/domain/milestone";
 import type {
   GeographicCoordinates,
   GeographicCoordinatesWithHeading,
-} from "@shared/geographic-coordinates";
+} from "@arow/contract/coordinates";
 
 export type MapLocation = GeographicCoordinatesWithHeading;
 

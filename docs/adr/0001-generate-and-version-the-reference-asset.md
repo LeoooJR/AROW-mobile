@@ -49,12 +49,12 @@ automatic cleanup or eliminate the temporary disk cost of an upgrade.
 
 ## Evidence and related decisions
 
-- [Schema descriptors](../../shared/railway-reference/schema.ts),
-  [version constants](../../shared/railway-reference/database-version.ts) and
+- [Schema descriptors](https://github.com/LeoooJR/AROW-contract/blob/main/src/reference/schema.ts),
+  [version constants](https://github.com/LeoooJR/AROW-contract/blob/main/src/reference/database-version.ts) and
   [native provider](../../src/features/railway-reference/provider.tsx).
-- [Generation](../../script/data/railway-reference/database.ts),
-  [staged setup](../../script/data/railway-reference/setup.ts) and
-  [promotion rollback](../../script/data/railway-reference/staging.ts).
+- [Generation](https://github.com/LeoooJR/AROW-contract/blob/main/src/preparation/import/database.ts),
+  [staged setup](https://github.com/LeoooJR/AROW-contract/blob/main/src/preparation/import/install.ts) and
+  [promotion rollback](https://github.com/LeoooJR/AROW-contract/blob/main/src/preparation/import/staging.ts).
 - Enables [stored totals](0003-precompute-section-totals-and-point-ordinals.md),
   [visibility metadata](0005-store-visibility-classes-with-a-narrow-index.md) and
   [recorded endpoints](0006-reference-recorded-section-endpoints.md).

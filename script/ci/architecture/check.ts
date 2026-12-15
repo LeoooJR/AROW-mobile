@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { isBuiltin } from "node:module";
-import { join, relative, resolve, sep } from "node:path";
+import { join, relative, sep } from "node:path";
 import ts from "typescript";
 
 export interface ArchitectureViolation {
@@ -57,31 +57,29 @@ function dependencyViolation(
   if (target !== undefined && isWithin(target, "script/local")) {
     return "Maintained code and tests cannot import task-local scripts; promote reusable tooling first.";
   }
-  if (isWithin(file, "shared")) {
-    if (
-      isBuiltin(specifier) ||
-      (target !== undefined &&
-        isWithin(target, "shared") &&
-        !target.split("/").includes("node_modules"))
-    )
-      return;
-    return `Shared code may import only shared modules or Node built-ins; replace "${specifier}" or move its consumer outside shared.`;
+  if (specifier === "@shared" || specifier.startsWith("@shared/")) {
+    return "Import railway domain and reference modules from @arow/contract.";
   }
   if (isTest(file)) return;
 
-  const buildTool = isWithin(file, "script/build");
-  const sharedTool = isWithin(file, "script/shared");
-  if (buildTool || sharedTool) {
-    const allowed = ["shared", "script/shared"];
-    if (buildTool) allowed.push("script/build");
+  if (isWithin(file, "script/build")) {
+    const localBuildTool =
+      target !== undefined && isWithin(target, "script/build");
     if (
       !isBuiltin(specifier) &&
-      (target === undefined ||
-        target.split("/").includes("node_modules") ||
-        !allowed.some((directory) => isWithin(target, directory)))
+      !localBuildTool &&
+      specifier !== "@arow/contract/node/snapshot/asset-validation"
     ) {
-      return "Build and shared tooling must stay inside their uploaded Node-only dependency boundary.";
+      return "Build tooling must stay inside its uploaded Node-only dependency boundary.";
     }
+  }
+
+  const appSource = isWithin(file, "src") || isWithin(file, "modules");
+  const nodeContract =
+    specifier.startsWith("@arow/contract/node/") ||
+    target?.startsWith("node_modules/@arow/contract/dist/preparation/");
+  if (appSource && nodeContract) {
+    return "Application code cannot import Node-only railway preparation or validation.";
   }
   if (
     target !== undefined &&
@@ -90,7 +88,7 @@ function dependencyViolation(
       isWithin(target, directory),
     )
   ) {
-    return "Data preparation may depend on shared tooling, not build entry points, CI, or development helpers.";
+    return "Data preparation must import contract tooling directly and stay independent of build, CI, and development entry points.";
   }
   if (
     target !== undefined &&
@@ -117,9 +115,9 @@ function dependencyViolation(
   ) {
     return "Import MapLibre through the application map adapter.";
   }
-  if (target === undefined) return;
 
   if (
+    target !== undefined &&
     isWithin(file, "src/components/primitives") &&
     [
       "src/app",
@@ -134,16 +132,26 @@ function dependencyViolation(
   const platformHook = isWithin(file, "src/hooks/platform");
   if (
     (uiHook || platformHook) &&
-    ["src/features", "shared/railway-domain", "shared/railway-reference"].some(
-      (directory) => isWithin(target, directory),
-    )
+    ((target !== undefined && isWithin(target, "src/features")) ||
+      specifier.startsWith("@arow/contract/domain/") ||
+      specifier.startsWith("@arow/contract/reference/") ||
+      target?.startsWith("node_modules/@arow/contract/dist/domain/") ||
+      target?.startsWith("node_modules/@arow/contract/dist/reference/"))
   ) {
     return "UI/platform hooks cannot depend on feature implementations, feature hooks, or railway-domain/reference modules; use a feature hook or keep the logic with its owner.";
   }
-  if ((uiHook || platformHook) && isWithin(target, "src/components")) {
+  if (
+    target !== undefined &&
+    (uiHook || platformHook) &&
+    isWithin(target, "src/components")
+  ) {
     return "UI/platform hooks cannot depend on components.";
   }
-  if (platformHook && isWithin(target, "src/hooks/ui")) {
+  if (
+    target !== undefined &&
+    platformHook &&
+    isWithin(target, "src/hooks/ui")
+  ) {
     return "Platform hooks cannot depend on UI hooks.";
   }
 }
@@ -175,13 +183,24 @@ export function checkArchitecture(
   const relativePath = (file: string) =>
     relative(rootPath, realpathSync(file)).split(sep).join("/");
   const violations: ArchitectureViolation[] = [];
-  const files = ["shared", "src", "script", "modules"].flatMap((directory) =>
+  for (const directory of ["shared", "script/shared"]) {
+    if (existsSync(join(root, directory))) {
+      violations.push({
+        file: directory,
+        line: 1,
+        column: 1,
+        message:
+          "Use the installed railway contract instead of a shared directory.",
+      });
+    }
+  }
+  const files = ["src", "script", "modules"].flatMap((directory) =>
     sourceFiles(join(root, directory)),
   );
 
   for (const file of files) {
     const name = relative(root, file).split(sep).join("/");
-    const shared = isWithin(name, "shared");
+    if (isWithin(name, "script/shared")) continue;
     const source = ts.createSourceFile(
       file,
       readFileSync(file, "utf8"),
@@ -200,19 +219,16 @@ export function checkArchitecture(
     };
     const extension = isWithin(name, "src/components/primitives")
       ? ".tsx"
-      : shared || isWithin(name, "src/utils")
+      : isWithin(name, "src/utils")
         ? ".ts"
         : undefined;
     if (
       isWithin(name, "script") &&
-      !["build", "shared", "data", "ci", "development"].some((area) =>
+      !["build", "data", "ci", "development"].some((area) =>
         isWithin(name, `script/${area}`),
       )
     ) {
-      report(
-        0,
-        "Place maintained tooling in build, shared, data, ci, or development.",
-      );
+      report(0, "Place maintained tooling in build, data, ci, or development.");
     }
     if (extension !== undefined && !name.endsWith(extension))
       report(
@@ -222,14 +238,10 @@ export function checkArchitecture(
 
     const inspect = (node: ts.Node, expression: ts.Node | undefined) => {
       if (expression === undefined || !ts.isStringLiteralLike(expression)) {
-        if (
-          shared ||
-          isWithin(name, "script/build") ||
-          isWithin(name, "script/shared")
-        )
+        if (isWithin(name, "script/build"))
           report(
             node.getStart(source),
-            "Shared/build module specifiers must be string literals so their dependencies can be checked.",
+            "Build module specifiers must be string literals so their dependencies can be checked.",
           );
         return;
       }
@@ -280,29 +292,6 @@ export function checkArchitecture(
       ts.forEachChild(node, visit);
     };
     visit(source);
-    if (shared) {
-      for (const reference of source.typeReferenceDirectives) {
-        if (reference.fileName !== "node")
-          report(
-            reference.pos,
-            "Shared code may reference only Node ambient types.",
-          );
-      }
-      for (const reference of source.referencedFiles) {
-        const target = resolve(file, "..", reference.fileName);
-        if (!existsSync(target) || !isWithin(relativePath(target), "shared"))
-          report(
-            reference.pos,
-            "Shared file references must stay inside shared.",
-          );
-      }
-      if (
-        source.libReferenceDirectives.some((reference) =>
-          /^(dom|webworker)/i.test(reference.fileName),
-        )
-      )
-        report(0, "Shared code cannot reference browser libraries.");
-    }
   }
   return violations;
 }

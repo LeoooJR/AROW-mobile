@@ -6,6 +6,7 @@
     "node": ">=24"
   },
   "dependencies": {
+    "@arow/contract": "file:vendor/arow-contract-0.2.0.tgz",
     "@expo/html-elements": "^0.12.5",
     "@expo/ui": "~57.0.26",
     "@gluestack-ui/core": "^5.0.15",
@@ -89,9 +90,8 @@
     "format:check": "prettier --check .",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --noEmit",
-    "typecheck:shared": "tsc --project tsconfig.shared.json",
     "check:validation": "node --import=tsx ./script/ci/check-validation.ts",
-    "check": "npm run check:architecture && npm run check:validation && npm run format:check && npm run lint && npm run typecheck && npm run typecheck:shared",
+    "check": "npm run check:architecture && npm run check:validation && npm run format:check && npm run lint && npm run typecheck",
     "test:ci": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --config jest.ci.config.js --ci --runInBand",
     "test:eas-archive": "npm exec --yes --package=eas-cli@27.4.1 -- node --import=tsx ./script/ci/check-eas-build-archive.ts",
     "pretest": "npm run database:check",

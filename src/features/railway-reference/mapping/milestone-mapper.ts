@@ -1,8 +1,8 @@
-import { RailwaySectionId } from "@shared/railway-domain/railway-section-id";
-import { MilestoneId } from "@shared/railway-domain/milestone-id";
-import { Milestone } from "@shared/railway-domain/milestone";
-import type { RailwayMilestoneBounds } from "@shared/railway-domain/railway-milestone-bounds";
-import { decodeKilometricPointDatabaseRow } from "@shared/railway-reference/records";
+import { RailwaySectionId } from "@arow/contract/domain/railway-section-id";
+import { MilestoneId } from "@arow/contract/domain/milestone-id";
+import { Milestone } from "@arow/contract/domain/milestone";
+import type { RailwayMilestoneBounds } from "@arow/contract/domain/railway-milestone-bounds";
+import { decodeKilometricPointDatabaseRow } from "@arow/contract/reference/records";
 
 export function milestoneFromDatabaseRow(
   value: unknown,

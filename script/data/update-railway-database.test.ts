@@ -16,19 +16,19 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { runInThisContext } from "node:vm";
 
-import { parseMilestoneCsv } from "./railway-reference/csv";
-import { normalizeRailwayGeoJson } from "../shared/railway-reference/geojson";
-import { downloadResource } from "./railway-reference/resources";
-import { setupRailwayDatabase } from "./railway-reference/setup";
-import { validateRailwayAssets } from "./railway-reference/asset-validation";
-import { validateBundledRailwayAssets } from "../shared/railway-reference/asset-validation";
+import { parseMilestoneCsv } from "@arow/contract/node/import/csv";
+import { normalizeRailwayGeoJson } from "@arow/contract/reference/geometry";
+import { downloadResource } from "@arow/contract/node/import/resources";
+import { setupRailwayDatabase } from "@arow/contract/node/import/install";
+import { validateRailwayAssets } from "@arow/contract/node/import/asset-validation";
+import { validateBundledRailwayAssets } from "@arow/contract/node/snapshot/asset-validation";
 import type {
   FetchImplementation,
   GenerationLogger,
   RailwayResources,
   RailwayResource,
   SetupOptions,
-} from "./railway-reference/types";
+} from "@arow/contract/node/import/types";
 
 // The Expo preset installs native-app networking globals even in Node tests.
 // These host build-script tests need Node's actual fetch and stream primitives.

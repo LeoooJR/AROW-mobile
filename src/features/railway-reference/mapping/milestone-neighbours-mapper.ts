@@ -1,5 +1,5 @@
-import type { MilestoneNeighbours } from "@shared/railway-domain/milestone-neighbours";
-import { isPositiveInteger, isRecord } from "@shared/value-validation";
+import type { MilestoneNeighbours } from "@arow/contract/domain/milestone-neighbours";
+import { isPositiveInteger, isRecord } from "@arow/contract/value-validation";
 import { milestoneFromDatabaseRow } from "./milestone-mapper";
 
 export function milestoneRowsToNeighbours(

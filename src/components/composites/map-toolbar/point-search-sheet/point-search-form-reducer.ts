@@ -2,8 +2,8 @@ import {
   parsePastedMilestone,
   sanitizeMilestonePart,
 } from "@/features/railway-reference/search/milestone-input";
-import type { Railway } from "@shared/railway-domain/railway";
-import type { RailwaySection } from "@shared/railway-domain/railway-section";
+import type { Railway } from "@arow/contract/domain/railway";
+import type { RailwaySection } from "@arow/contract/domain/railway-section";
 
 export interface MilestoneInput {
   readonly kilometer: string;

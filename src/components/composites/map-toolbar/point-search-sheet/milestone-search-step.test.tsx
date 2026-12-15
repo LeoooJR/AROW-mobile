@@ -1,6 +1,6 @@
 import { render, screen, userEvent } from "@testing-library/react-native";
 
-import { Railway } from "@shared/railway-domain/railway";
+import { Railway } from "@arow/contract/domain/railway";
 
 import MilestoneSearchStep from "./milestone-search-step";
 

@@ -1,4 +1,4 @@
-import { validateRailwayAssets } from "./railway-reference/asset-validation";
+import { validateRailwayAssets } from "@arow/contract/node/import/asset-validation";
 
 try {
   validateRailwayAssets();

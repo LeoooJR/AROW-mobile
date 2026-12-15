@@ -1,5 +1,5 @@
-import { RailwaySectionId } from "@shared/railway-domain/railway-section-id";
-import { MilestoneId } from "@shared/railway-domain/milestone-id";
+import { RailwaySectionId } from "@arow/contract/domain/railway-section-id";
+import { MilestoneId } from "@arow/contract/domain/milestone-id";
 import {
   fireEvent,
   render,
@@ -12,12 +12,12 @@ import {
   DEFAULT_MAP_LAYER_VISIBILITY,
   type MapLayerVisibility,
 } from "@/components/adapters/map/layer-visibility";
-import { Milestone } from "@shared/railway-domain/milestone";
+import { Milestone } from "@arow/contract/domain/milestone";
 import type {
   MilestoneSearchModel,
   RailwaySearchState,
 } from "@/features/railway-reference/search/contracts";
-import { Railway } from "@shared/railway-domain/railway";
+import { Railway } from "@arow/contract/domain/railway";
 
 import MapToolbar from "./index";
 

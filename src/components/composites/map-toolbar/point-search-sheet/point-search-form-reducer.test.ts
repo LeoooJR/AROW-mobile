@@ -4,8 +4,8 @@ import pointSearchFormReducer, {
   selectedSection,
   type PointSearchFormState,
 } from "@/components/composites/map-toolbar/point-search-sheet/point-search-form-reducer";
-import { Railway } from "@shared/railway-domain/railway";
-import type { RailwaySection } from "@shared/railway-domain/railway-section";
+import { Railway } from "@arow/contract/domain/railway";
+import type { RailwaySection } from "@arow/contract/domain/railway-section";
 
 function createLine(ranks: readonly number[]): Railway {
   return new Railway({

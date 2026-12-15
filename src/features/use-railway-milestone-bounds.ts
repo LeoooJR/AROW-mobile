@@ -1,7 +1,7 @@
-import type { RailwayMilestoneBounds } from "@shared/railway-domain/railway-milestone-bounds";
+import type { RailwayMilestoneBounds } from "@arow/contract/domain/railway-milestone-bounds";
 import type { RailwayReferenceModel } from "@/features/railway-reference/context";
-import type { RailwaySection } from "@shared/railway-domain/railway-section";
-import type { GeographicCoordinates } from "@shared/geographic-coordinates";
+import type { RailwaySection } from "@arow/contract/domain/railway-section";
+import type { GeographicCoordinates } from "@arow/contract/coordinates";
 import { useSelectionLookup } from "./use-selection-lookup";
 
 type Boundary = "first" | "last";

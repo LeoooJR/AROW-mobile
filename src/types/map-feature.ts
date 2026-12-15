@@ -1,4 +1,4 @@
-import type { Milestone } from "@shared/railway-domain/milestone";
-import type { RailwaySection } from "@shared/railway-domain/railway-section";
+import type { Milestone } from "@arow/contract/domain/milestone";
+import type { RailwaySection } from "@arow/contract/domain/railway-section";
 
 export type MapFeature = RailwaySection | Milestone;

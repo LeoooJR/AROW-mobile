@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { Milestone } from "@shared/railway-domain/milestone";
+import type { Milestone } from "@arow/contract/domain/milestone";
 import type { MapViewport } from "@/types/map-viewport";
 import { milestoneDisplayInterval } from "./railway-reference/milestone-display";
 import { normalizedViewportBounds } from "@/components/adapters/map/viewport";

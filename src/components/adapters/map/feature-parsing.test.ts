@@ -1,6 +1,6 @@
-import { MilestoneId } from "@shared/railway-domain/milestone-id";
-import { Milestone } from "@shared/railway-domain/milestone";
-import { RailwaySectionId } from "@shared/railway-domain/railway-section-id";
+import { MilestoneId } from "@arow/contract/domain/milestone-id";
+import { Milestone } from "@arow/contract/domain/milestone";
+import { RailwaySectionId } from "@arow/contract/domain/railway-section-id";
 import { milestoneFromFeature, railwayFromFeature } from "./feature-parsing";
 
 const milestone = new Milestone({

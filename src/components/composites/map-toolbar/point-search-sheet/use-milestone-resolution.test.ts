@@ -1,10 +1,10 @@
-import { RailwaySectionId } from "@shared/railway-domain/railway-section-id";
+import { RailwaySectionId } from "@arow/contract/domain/railway-section-id";
 import { renderHook, waitFor } from "@testing-library/react-native";
 
 import useMilestoneResolution from "@/components/composites/map-toolbar/point-search-sheet/use-milestone-resolution";
-import { Milestone } from "@shared/railway-domain/milestone";
-import { MilestoneId } from "@shared/railway-domain/milestone-id";
-import { Railway } from "@shared/railway-domain/railway";
+import { Milestone } from "@arow/contract/domain/milestone";
+import { MilestoneId } from "@arow/contract/domain/milestone-id";
+import { Railway } from "@arow/contract/domain/railway";
 
 const line = new Railway({
   code: "893000",

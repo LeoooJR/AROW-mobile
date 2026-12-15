@@ -1,4 +1,4 @@
-import type { MilestoneVisibilityClass } from "@shared/railway-reference/milestone-visibility-class";
+import type { MilestoneVisibilityClass } from "@arow/contract/reference/milestone-visibility-class";
 
 export type MilestoneDisplayInterval = 1000 | 500 | 100 | 1;
 

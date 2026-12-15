@@ -1,12 +1,12 @@
-import { RailwaySectionId } from "@shared/railway-domain/railway-section-id";
-import { MilestoneId } from "@shared/railway-domain/milestone-id";
+import { RailwaySectionId } from "@arow/contract/domain/railway-section-id";
+import { MilestoneId } from "@arow/contract/domain/milestone-id";
 import LineStep from "@/components/composites/map-toolbar/point-search-sheet/line-step";
 import MilestoneStep from "@/components/composites/map-toolbar/point-search-sheet/milestone-step";
 import SectionStep from "@/components/composites/map-toolbar/point-search-sheet/section-step";
-import { Milestone } from "@shared/railway-domain/milestone";
+import { Milestone } from "@arow/contract/domain/milestone";
 import type { MilestoneResolution } from "@/features/railway-reference/search/contracts";
-import { Railway } from "@shared/railway-domain/railway";
-import type { RailwaySection } from "@shared/railway-domain/railway-section";
+import { Railway } from "@arow/contract/domain/railway";
+import type { RailwaySection } from "@arow/contract/domain/railway-section";
 
 const milestone = new Milestone({
   id: new MilestoneId(new RailwaySectionId("893000", 1), 509_000),

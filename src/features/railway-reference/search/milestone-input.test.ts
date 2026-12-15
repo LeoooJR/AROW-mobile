@@ -1,4 +1,4 @@
-import { Railway } from "@shared/railway-domain/railway";
+import { Railway } from "@arow/contract/domain/railway";
 
 import {
   parsePastedMilestone,
@@ -49,6 +49,19 @@ describe("milestone input", () => {
     });
     expect(validateMilestoneInput(section, "509", "00")).toEqual({
       status: "incomplete",
+    });
+  });
+
+  test("preserves pasted PK text and the range error for oversized inputs", () => {
+    const kilometer = "9007199254740";
+    expect(parsePastedMilestone(`${kilometer}+992`)).toEqual({
+      kilometer,
+      metric: "992",
+    });
+    expect(
+      validateMilestoneInput(createSection(), kilometer, "992"),
+    ).toMatchObject({
+      status: "error",
     });
   });
 

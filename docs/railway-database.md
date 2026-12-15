@@ -12,6 +12,8 @@ Generation checks the SQLite points against the accepted records before publishi
 
 ## Updating the bundled database
 
-The app imports a device copy whose filename includes the schema version and data revision, then reuses that copy on later launches. When the dataset changes under the same schema, increment the data revision and regenerate the assets. The [database version module](../shared/railway-reference/database-version.ts) owns both values.
+The app imports a device copy whose filename includes the schema version and data revision, then reuses that copy on later launches. When the dataset changes under the same schema, increment the data revision and regenerate the assets. The [database version module in AROW-contract](https://github.com/LeoooJR/AROW-contract/blob/main/src/reference/database-version.ts) owns both values.
 
 If you regenerate an unreleased schema with the same device filename, stop the development app and replace only its previously imported reference database. See the [development guide](development.md) for asset setup and build prerequisites.
+
+The [vendored package](../vendor/README.md) pins the code used for both preparation and application lookups.

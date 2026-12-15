@@ -1,9 +1,9 @@
-import { RailwaySectionId } from "@shared/railway-domain/railway-section-id";
-import { MilestoneId } from "@shared/railway-domain/milestone-id";
+import { RailwaySectionId } from "@arow/contract/domain/railway-section-id";
+import { MilestoneId } from "@arow/contract/domain/milestone-id";
 import { render, screen, userEvent } from "@testing-library/react-native";
 
-import { Milestone } from "@shared/railway-domain/milestone";
-import { Railway } from "@shared/railway-domain/railway";
+import { Milestone } from "@arow/contract/domain/milestone";
+import { Railway } from "@arow/contract/domain/railway";
 
 import RailwayDetailsCard from "./railway-details-card";
 import MilestoneDetailsCard from "./milestone-details-card";

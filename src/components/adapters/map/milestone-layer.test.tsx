@@ -1,5 +1,5 @@
-import { RailwaySectionId } from "@shared/railway-domain/railway-section-id";
-import { MilestoneId } from "@shared/railway-domain/milestone-id";
+import { RailwaySectionId } from "@arow/contract/domain/railway-section-id";
+import { MilestoneId } from "@arow/contract/domain/milestone-id";
 import { render, screen } from "@testing-library/react-native";
 import * as ReactNative from "react-native";
 import {
@@ -7,7 +7,7 @@ import {
   type FilterSpecification,
 } from "@maplibre/maplibre-gl-style-spec";
 
-import { Milestone } from "@shared/railway-domain/milestone";
+import { Milestone } from "@arow/contract/domain/milestone";
 
 import { MAP_LAYER_IDS } from "./layer-ids";
 import MilestoneLayer from "./milestone-layer";

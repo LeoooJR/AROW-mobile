@@ -1,7 +1,7 @@
 import { useAssets } from "expo-asset";
 import { use, useCallback, useEffect, useState } from "react";
 import { View, type LayoutChangeEvent } from "react-native";
-import type { Milestone } from "@shared/railway-domain/milestone";
+import type { Milestone } from "@arow/contract/domain/milestone";
 
 import Map from "@/components/adapters/map/map";
 import LocationBar from "@/components/composites/location-bar";

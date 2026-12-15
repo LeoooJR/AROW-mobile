@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
-import type { Milestone } from "@shared/railway-domain/milestone";
-import type { MilestoneNeighbours } from "@shared/railway-domain/milestone-neighbours";
+import type { Milestone } from "@arow/contract/domain/milestone";
+import type { MilestoneNeighbours } from "@arow/contract/domain/milestone-neighbours";
 import type { RailwayReferenceModel } from "@/features/railway-reference/context";
 import { useSelectionLookup } from "./use-selection-lookup";
 

@@ -7,10 +7,10 @@ import {
 } from "@testing-library/react-native";
 
 import type { MapFeature } from "@/types/map-feature";
-import type { Milestone } from "@shared/railway-domain/milestone";
-import { Milestone as RecordedMilestone } from "@shared/railway-domain/milestone";
-import { MilestoneId } from "@shared/railway-domain/milestone-id";
-import { RailwaySectionId } from "@shared/railway-domain/railway-section-id";
+import type { Milestone } from "@arow/contract/domain/milestone";
+import { Milestone as RecordedMilestone } from "@arow/contract/domain/milestone";
+import { MilestoneId } from "@arow/contract/domain/milestone-id";
+import { RailwaySectionId } from "@arow/contract/domain/railway-section-id";
 import type { SimulationState } from "@/features/simulation/simulation-state";
 
 import Index from "@/app/index";
@@ -84,17 +84,17 @@ jest.mock("@/features/use-real-location", () => ({
 
 jest.mock("@/components/adapters/map/map", () => {
   const { MilestoneId: MockMilestoneId } = jest.requireActual<
-    typeof import("@shared/railway-domain/milestone-id")
-  >("@shared/railway-domain/milestone-id");
+    typeof import("@arow/contract/domain/milestone-id")
+  >("@arow/contract/domain/milestone-id");
   const { RailwaySectionId: MockRailwaySectionId } = jest.requireActual<
-    typeof import("@shared/railway-domain/railway-section-id")
-  >("@shared/railway-domain/railway-section-id");
+    typeof import("@arow/contract/domain/railway-section-id")
+  >("@arow/contract/domain/railway-section-id");
   const { Milestone: MockMilestone } = jest.requireActual<
-    typeof import("@shared/railway-domain/milestone")
-  >("@shared/railway-domain/milestone");
+    typeof import("@arow/contract/domain/milestone")
+  >("@arow/contract/domain/milestone");
   const { Railway: MockRailway } = jest.requireActual<
-    typeof import("@shared/railway-domain/railway")
-  >("@shared/railway-domain/railway");
+    typeof import("@arow/contract/domain/railway")
+  >("@arow/contract/domain/railway");
   const {
     Pressable: MockPressable,
     Text: MockText,
@@ -201,14 +201,14 @@ jest.mock("@/components/composites/location-bar", () => {
 
 jest.mock("@/components/composites/map-toolbar", () => {
   const { MilestoneId: MockMilestoneId } = jest.requireActual<
-    typeof import("@shared/railway-domain/milestone-id")
-  >("@shared/railway-domain/milestone-id");
+    typeof import("@arow/contract/domain/milestone-id")
+  >("@arow/contract/domain/milestone-id");
   const { RailwaySectionId: MockRailwaySectionId } = jest.requireActual<
-    typeof import("@shared/railway-domain/railway-section-id")
-  >("@shared/railway-domain/railway-section-id");
+    typeof import("@arow/contract/domain/railway-section-id")
+  >("@arow/contract/domain/railway-section-id");
   const { Milestone: MockMilestone } = jest.requireActual<
-    typeof import("@shared/railway-domain/milestone")
-  >("@shared/railway-domain/milestone");
+    typeof import("@arow/contract/domain/milestone")
+  >("@arow/contract/domain/milestone");
   const { Pressable: MockPressable, Text: MockText } =
     jest.requireActual<typeof import("react-native")>("react-native");
   const milestone = new MockMilestone({

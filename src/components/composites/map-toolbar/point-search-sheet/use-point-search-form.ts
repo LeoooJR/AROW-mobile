@@ -13,7 +13,7 @@ import {
   isRailwayQueryReady,
   searchRailways,
 } from "@/features/railway-reference/search/railway-search";
-import type { Railway } from "@shared/railway-domain/railway";
+import type { Railway } from "@arow/contract/domain/railway";
 
 const EMPTY_RAILWAYS: readonly Railway[] = [];
 

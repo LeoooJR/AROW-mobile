@@ -1,5 +1,5 @@
-import { RailwaySectionId } from "@shared/railway-domain/railway-section-id";
-import { MilestoneId } from "@shared/railway-domain/milestone-id";
+import { RailwaySectionId } from "@arow/contract/domain/railway-section-id";
+import { MilestoneId } from "@arow/contract/domain/milestone-id";
 import {
   readMilestoneRow,
   readRailwayMilestoneBoundRows,
@@ -9,7 +9,7 @@ import {
   FIND_MILESTONE_QUERY,
   FIND_RAILWAY_MILESTONE_BOUNDS_QUERY,
   LOAD_SEARCHABLE_RAILWAYS_QUERY,
-} from "./queries";
+} from "@arow/contract/reference/queries";
 
 const section = new RailwaySectionId("893000", 2);
 const lookup = new MilestoneId(section, 509_000);

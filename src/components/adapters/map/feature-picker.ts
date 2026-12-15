@@ -4,8 +4,8 @@ import type {
   PixelPointBounds,
 } from "@maplibre/maplibre-react-native";
 import type { MapFeature } from "@/types/map-feature";
-import type { Milestone } from "@shared/railway-domain/milestone";
-import type { RailwaySection } from "@shared/railway-domain/railway-section";
+import type { Milestone } from "@arow/contract/domain/milestone";
+import type { RailwaySection } from "@arow/contract/domain/railway-section";
 import { milestoneDisplayInterval } from "@/features/railway-reference/milestone-display";
 import type { MapLayerVisibility } from "./layer-visibility";
 import { MAP_LAYER_IDS } from "./layer-ids";

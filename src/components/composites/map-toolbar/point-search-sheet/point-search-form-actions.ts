@@ -1,8 +1,8 @@
 import type { Dispatch } from "react";
 
 import type { PointSearchFormAction } from "@/components/composites/map-toolbar/point-search-sheet/point-search-form-reducer";
-import type { Railway } from "@shared/railway-domain/railway";
-import type { RailwaySection } from "@shared/railway-domain/railway-section";
+import type { Railway } from "@arow/contract/domain/railway";
+import type { RailwaySection } from "@arow/contract/domain/railway-section";
 
 export interface PointSearchFormActions {
   readonly changeKilometer: (value: string) => void;

@@ -6,7 +6,6 @@ where it runs and whether EAS Build needs it.
 | Area           | Responsibility                                                                                                         | Sent to EAS Build? |
 | -------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------ |
 | `build/`       | Build entry points; verify the bundled railway GeoJSON and SQLite before native compilation                            | Yes                |
-| `shared/`      | Node-only railway asset contracts, normalization, and read-only database validation used by build and data preparation | Yes                |
 | `data/`        | Download pinned sources, generate reference assets and import reports, and validate the complete local audit trail     | No                 |
 | `ci/`          | Architecture rules, validation-tooling checks, and EAS archive contract tests                                          | No                 |
 | `development/` | Local Android builds, release previews, and Metro startup                                                              | No                 |
@@ -35,19 +34,14 @@ with an explicitly selected, booted AVD. Existing Codex actions use the
 
 ## Dependencies and upload boundary
 
-`build/` may import its own modules, `script/shared/`, root `shared/`, and Node
-built-ins. `script/shared/` may import its own modules, root `shared/`, and Node
-built-ins. Neither area may import data preparation, CI, development helpers,
-application modules, or third-party runtime packages. Data preparation uses
-shared validators rather than importing build entry points. Application code
-must not import repository tooling. `npm run check:architecture` enforces these
-boundaries, including type-only imports. Keep import specifiers literal so the
-checker can resolve the uploaded dependency graph.
+The build hook imports only the offline asset validator from `@arow/contract`
+along with its own tools and Node built-ins. The data commands delegate to the
+contract's Node entry points. The application uses the domain and reference
+exports. `npm run check:architecture` enforces these boundaries, including
+type-only imports. Use literal import specifiers in the build hook.
 
-`.easignore` excludes `script/*` by default and admits only `build/` and `shared/`.
-Tests and Markdown are still excluded by the global rules. Put a new tool in its
-owning area: normal additions need no ignore-file change. A genuinely new area
-needs an explicit ownership/boundary decision and starts excluded from EAS.
+EAS uploads `script/build/` and the package archive in `vendor/`. Local data
+commands, tests and the import report stay outside the EAS archive.
 
 After preparing the railway assets, run `npm run test:eas-archive` to verify the
 upload contents and run the post-install hook from the copied tree.

@@ -1,6 +1,6 @@
 import { fetch } from "expo/fetch";
 
-import { isRecord } from "@shared/value-validation";
+import { isRecord } from "@arow/contract/value-validation";
 import { BASEMAP_SOURCE_URL } from "./basemap-config";
 
 export interface BasemapStartupActions {

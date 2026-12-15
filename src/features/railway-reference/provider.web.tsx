@@ -1,5 +1,5 @@
 import { type ReactElement } from "react";
-import type { Milestone } from "@shared/railway-domain/milestone";
+import type { Milestone } from "@arow/contract/domain/milestone";
 
 import {
   RailwayReferenceContext,

@@ -1,4 +1,4 @@
-import { Railway } from "@shared/railway-domain/railway";
+import { Railway } from "@arow/contract/domain/railway";
 
 import { searchableSectionRowsToRailways } from "./railway-mapper";
 

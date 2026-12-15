@@ -1,8 +1,8 @@
 import { act, renderHook, waitFor } from "@testing-library/react-native";
-import { Milestone } from "@shared/railway-domain/milestone";
-import { MilestoneId } from "@shared/railway-domain/milestone-id";
-import { RailwaySectionId } from "@shared/railway-domain/railway-section-id";
-import type { MilestoneNeighbours } from "@shared/railway-domain/milestone-neighbours";
+import { Milestone } from "@arow/contract/domain/milestone";
+import { MilestoneId } from "@arow/contract/domain/milestone-id";
+import { RailwaySectionId } from "@arow/contract/domain/railway-section-id";
+import type { MilestoneNeighbours } from "@arow/contract/domain/milestone-neighbours";
 import { useMilestoneNeighbours } from "./use-milestone-neighbours";
 
 const point = (km: number) =>

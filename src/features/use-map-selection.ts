@@ -7,8 +7,8 @@ import {
   type ToggleableMapLayer,
 } from "@/components/adapters/map/layer-visibility";
 import type { MapFeature } from "@/types/map-feature";
-import type { Milestone } from "@shared/railway-domain/milestone";
-import type { GeographicCoordinates } from "@shared/geographic-coordinates";
+import type { Milestone } from "@arow/contract/domain/milestone";
+import type { GeographicCoordinates } from "@arow/contract/coordinates";
 
 type FeatureSelection =
   | { readonly feature: MapFeature; readonly purpose: "browse" }

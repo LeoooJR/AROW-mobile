@@ -1,6 +1,6 @@
 import Step from "@/components/composites/map-toolbar/point-search-sheet/step";
 import type { MilestoneResolution } from "@/features/railway-reference/search/contracts";
-import type { RailwaySection } from "@shared/railway-domain/railway-section";
+import type { RailwaySection } from "@arow/contract/domain/railway-section";
 
 const STATUS_BY_RESOLUTION = {
   error: "À corriger",

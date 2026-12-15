@@ -1,4 +1,4 @@
-import { Milestone } from "@shared/railway-domain/milestone";
+import { Milestone } from "@arow/contract/domain/milestone";
 import {
   milestoneFromDatabaseRow,
   milestoneRowsToBounds,

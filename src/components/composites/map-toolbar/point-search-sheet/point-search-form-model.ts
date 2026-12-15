@@ -1,6 +1,6 @@
 import type { MilestoneResolution } from "@/features/railway-reference/search/contracts";
-import type { Railway } from "@shared/railway-domain/railway";
-import type { RailwaySection } from "@shared/railway-domain/railway-section";
+import type { Railway } from "@arow/contract/domain/railway";
+import type { RailwaySection } from "@arow/contract/domain/railway-section";
 
 export interface LineSearchFormModel {
   readonly changeQuery: (query: string) => void;

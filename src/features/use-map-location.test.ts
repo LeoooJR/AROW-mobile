@@ -1,9 +1,9 @@
-import { RailwaySectionId } from "@shared/railway-domain/railway-section-id";
-import { MilestoneId } from "@shared/railway-domain/milestone-id";
+import { RailwaySectionId } from "@arow/contract/domain/railway-section-id";
+import { MilestoneId } from "@arow/contract/domain/milestone-id";
 import { act, renderHook } from "@testing-library/react-native";
 
 import getLocationPresentation from "@/components/composites/location-bar/location-presentation";
-import { Milestone } from "@shared/railway-domain/milestone";
+import { Milestone } from "@arow/contract/domain/milestone";
 import { useMapLocation } from "@/features/use-map-location";
 import type { SimulationState } from "@/features/simulation/simulation-state";
 import type { LocationState } from "@/features/real-location/real-location-state";

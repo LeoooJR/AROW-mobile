@@ -54,8 +54,8 @@ coverage/
 # Build tooling only; new script areas are excluded by default
 # EAS checks directory paths without a trailing slash while copying
 /script/*
+/shared/
 !/script/build
-!/script/shared
 
 # Local environment files; examples and templates must contain no secrets
 .env*
@@ -105,7 +105,6 @@ Thumbs.db
 /eslint.config.*
 /.github/
 /.prettierignore
-/tsconfig.shared.json
 
 # Generated local-module outputs; keep native sources and resources
 /modules/**/android/build/

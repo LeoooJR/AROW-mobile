@@ -2,7 +2,7 @@ import { type ReactElement } from "react";
 import { Text, View } from "react-native";
 
 import type { MilestoneResolution } from "@/features/railway-reference/search/contracts";
-import type { Railway } from "@shared/railway-domain/railway";
+import type { Railway } from "@arow/contract/domain/railway";
 import { formatGeographicCoordinates } from "@/utils/location-format";
 
 interface MilestoneResolutionFeedbackProps {

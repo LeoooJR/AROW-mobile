@@ -1,8 +1,8 @@
-import { RailwaySectionId } from "@shared/railway-domain/railway-section-id";
-import { MilestoneId } from "@shared/railway-domain/milestone-id";
+import { RailwaySectionId } from "@arow/contract/domain/railway-section-id";
+import { MilestoneId } from "@arow/contract/domain/milestone-id";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 
-import { Milestone } from "@shared/railway-domain/milestone";
+import { Milestone } from "@arow/contract/domain/milestone";
 import { getMockLocationExecutor } from "@/features/simulation/mock-location";
 import { prepareSimulationNotifications } from "@/features/simulation/simulation-notifications";
 

@@ -1,5 +1,5 @@
-import { RailwaySectionId } from "@shared/railway-domain/railway-section-id";
-import { MilestoneId } from "@shared/railway-domain/milestone-id";
+import { RailwaySectionId } from "@arow/contract/domain/railway-section-id";
+import { MilestoneId } from "@arow/contract/domain/milestone-id";
 import {
   act,
   render,
@@ -15,7 +15,10 @@ import { type PropsWithChildren } from "react";
 
 import { useRailwayReference } from "@/features/use-railway-reference";
 import RailwayReferenceProvider from "./provider";
-import { FIND_MILESTONE_QUERY, visibleMilestonesQuery } from "./sqlite/queries";
+import {
+  FIND_MILESTONE_QUERY,
+  visibleMilestonesQuery,
+} from "@arow/contract/reference/queries";
 
 jest.mock("expo-sqlite", () => ({
   SQLiteProvider: jest.fn(({ children }: PropsWithChildren) => children),

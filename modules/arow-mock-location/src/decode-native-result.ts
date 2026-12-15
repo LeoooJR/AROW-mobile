@@ -1,4 +1,8 @@
-import { isLatitude, isLongitude, isRecord } from "@shared/value-validation";
+import {
+  isLatitude,
+  isLongitude,
+  isRecord,
+} from "@arow/contract/value-validation";
 import {
   NATIVE_ERROR_CODES,
   NATIVE_READINESS_ERROR_CODES,

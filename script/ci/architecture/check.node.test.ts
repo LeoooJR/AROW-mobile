@@ -2,8 +2,7 @@
 
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
-import ts from "typescript";
+import { dirname, join } from "node:path";
 import { checkArchitecture } from "./check";
 
 function inspect(files: Readonly<Record<string, string>>) {
@@ -18,7 +17,6 @@ function inspect(files: Readonly<Record<string, string>>) {
           module: "preserve",
           paths: {
             "@/*": ["./src/*"],
-            "@shared/*": ["./shared/*"],
             "@leak/*": ["./src/*"],
           },
         },
@@ -45,16 +43,18 @@ function inspect(files: Readonly<Record<string, string>>) {
   }
 }
 
-test("allows shared-relative imports, aliases, re-exports, and real Node built-ins", () => {
+test("rejects local shared directories and the retired alias", () => {
   expect(
     inspect({
-      "shared/value.ts": "export const value = 1;",
-      "shared/domain/model.ts":
-        'import { value } from "../value"; export { value } from "@shared/value"; import { join } from "node:path"; const fs = require("fs"); const sqlite = import("node:sqlite");',
-      "shared/model.test.ts":
-        'import { value } from "./value"; test("value", () => expect(value).toBe(1));',
+      "shared/domain/model.ts": "export {};",
+      "script/shared/value.ts": "export {};",
+      "src/features/model.ts": 'import "@shared/railway-domain/model";',
     }),
-  ).toEqual([]);
+  ).toEqual([
+    expect.objectContaining({ file: "shared" }),
+    expect.objectContaining({ file: "script/shared" }),
+    expect.objectContaining({ file: "src/features/model.ts" }),
+  ]);
 });
 
 test("does not inspect experiments but rejects maintained imports of them", () => {
@@ -71,33 +71,43 @@ test("does not inspect experiments but rejects maintained imports of them", () =
   ]);
 });
 
-test("keeps build validation and shared tooling inside the EAS upload boundary", () => {
+test("allows build validation through the installed contract", () => {
   expect(
     inspect({
       "script/build/check.ts":
-        'import { value } from "../shared/value"; import { readFileSync } from "node:fs";',
-      "script/shared/value.ts": 'export { value } from "../../shared/value";',
-      "shared/value.ts": "export const value = 1;",
+        'import "@arow/contract/node/snapshot/asset-validation"; import { readFileSync } from "node:fs";',
+      "src/features/model.ts": 'import "@arow/contract/domain/railway";',
     }),
   ).toEqual([]);
 });
 
 test.each([
-  ["script/build/check.ts", "script/data/value.ts", "../data/value"],
-  ["script/shared/check.ts", "script/ci/value.ts", "../ci/value"],
-  ["script/shared/check.ts", "script/build/value.ts", "../build/value"],
-  ["script/build/check.ts", "src/value.ts", "../../src/value"],
-])(
-  "rejects an unpackaged tooling dependency from %s",
-  (file, target, specifier) => {
+  ["script/data/value.ts", "../data/value"],
+  ["src/value.ts", "../../src/value"],
+  ["", "expo"],
+  ["", "@arow/contract/node/import/install"],
+])("rejects an unpackaged build dependency %s %s", (target, specifier) => {
+  expect(
+    inspect({
+      "script/build/check.ts": `import "${specifier}";`,
+      ...(target === "" ? {} : { [target]: "export {};" }),
+    }),
+  ).toEqual([
+    expect.objectContaining({
+      message: expect.stringMatching(/uploaded Node-only/),
+    }),
+  ]);
+});
+
+test.each(["src/features/model.ts", "modules/example/src/index.ts"])(
+  "keeps Node-only contract dependencies out of %s",
+  (file) => {
     expect(
-      inspect({
-        [file]: `import { value } from "${specifier}";`,
-        [target]: "export const value = 1;",
-      }),
+      inspect({ [file]: 'import "@arow/contract/node/import/install";' }),
     ).toEqual([
       expect.objectContaining({
-        message: expect.stringMatching(/uploaded Node-only/),
+        file,
+        message: expect.stringMatching(/Node-only railway/),
       }),
     ]);
   },
@@ -113,84 +123,19 @@ test("requires an explicit owner for maintained tooling", () => {
   ]);
 });
 
-test.each(["script/build/check.ts", "script/shared/check.ts"])(
-  "rejects computed imports that hide uploaded dependencies in %s",
-  (file) => {
-    expect(
-      inspect({ [file]: 'const name = "../data/tool"; import(name);' }),
-    ).toEqual([
-      expect.objectContaining({
-        message: expect.stringMatching(/must be string literals/),
-      }),
-    ]);
-  },
-);
-
-test.each([
-  'import React from "react";',
-  'import type { AppStateStatus } from "react-native";',
-  'export type { AppStateStatus } from "react-native";',
-  'export * from "expo";',
-  'const module = require("expo-location");',
-  'const module = require.resolve("expo");',
-  'const module = import("expo");',
-  'import module = require("expo");',
-  'type Module = import("expo").Module;',
-  'import "node:not-a-builtin";',
-  '/// <reference types="react" />',
-  '/// <reference lib="dom" />',
-  '/// <reference lib="webworker" />',
-])("rejects a shared framework or non-Node dependency: %s", (source) => {
-  expect(inspect({ "shared/model.ts": source })).toEqual([
+test("rejects computed imports that hide uploaded dependencies", () => {
+  expect(
+    inspect({
+      "script/build/check.ts": 'const name = "../data/tool"; import(name);',
+    }),
+  ).toEqual([
     expect.objectContaining({
-      file: "shared/model.ts",
-      line: 1,
-      message: expect.stringMatching(/Shared/),
+      message: expect.stringMatching(/must be string literals/),
     }),
   ]);
 });
 
 test.each([
-  'import { value } from "@/features/model";',
-  'import type { value } from "../../src/features/model";',
-  'export { value } from "@leak/features/model";',
-  '/// <reference path="../../src/features/model.ts" />',
-])(
-  "rejects shared application imports regardless of spelling: %s",
-  (source) => {
-    expect(
-      inspect({
-        "shared/domain/model.ts": source,
-        "src/features/model.ts": "export const value = 1;",
-      }),
-    ).toHaveLength(1);
-  },
-);
-
-test.each([
-  "const module = import(name);",
-  "const module = require(name);",
-  'const module = import("expo" + suffix);',
-])("rejects unchecked computed shared dependencies: %s", (source) => {
-  expect(inspect({ "shared/model.ts": source })[0]?.message).toContain(
-    "string literals",
-  );
-});
-
-test("checks shared tests too and reports the dependency's precise location", () => {
-  const [violation] = inspect({
-    "shared/model.test.ts": '\nimport type { View } from "react-native";',
-  });
-  expect(violation).toMatchObject({
-    file: "shared/model.test.ts",
-    line: 2,
-    column: 27,
-  });
-});
-
-test.each([
-  "shared/helper.tsx",
-  "shared/helper.js",
   "src/utils/helper.jsx",
   "src/utils/helper.mts",
   "src/utils/helper.test.js",
@@ -252,10 +197,8 @@ test.each(["ui", "platform"])(
     expect(
       inspect({
         [`src/hooks/${role}/use-model.ts`]:
-          'import "@/features/model"; import "@shared/railway-domain/model"; import "@shared/railway-reference/model"; import "@/components/primitives/button";',
+          'import "@/features/model"; import "@arow/contract/domain/model"; import "@arow/contract/reference/model"; import "@/components/primitives/button";',
         "src/features/model.ts": "export {};",
-        "shared/railway-domain/model.ts": "export {};",
-        "shared/railway-reference/model.ts": "export {};",
         "src/components/primitives/button/index.tsx": "export {};",
       }),
     ).toHaveLength(4);
@@ -358,61 +301,4 @@ test("detects adapter package imports through relative paths", () => {
       "node_modules/@maplibre/maplibre-react-native/index.ts": "export {};",
     }),
   ).toHaveLength(2);
-});
-
-test("does not overlook source files in an ordinary folder named build", () => {
-  expect(inspect({ "shared/build/helper.js": "export {};" })).toHaveLength(1);
-});
-
-test("does not treat nested node_modules as shared source", () => {
-  expect(
-    inspect({
-      "shared/model.ts": 'import "./node_modules/react/index";',
-      "shared/node_modules/react/index.ts": "export {};",
-    }),
-  ).toHaveLength(1);
-});
-
-test("the standalone shared compiler excludes framework, browser, and Jest ambient globals", () => {
-  const config = ts.readConfigFile(
-    resolve("tsconfig.shared.json"),
-    ts.sys.readFile,
-  );
-  const parsed = ts.parseJsonConfigFileContent(
-    config.config,
-    ts.sys,
-    process.cwd(),
-  );
-  const file = resolve("shared/__ambient-check.ts");
-  const host = ts.createCompilerHost(parsed.options);
-  const getSourceFile = host.getSourceFile.bind(host);
-  host.getSourceFile = (
-    name,
-    languageVersion,
-    onError,
-    shouldCreateNewSourceFile,
-  ) =>
-    name === file
-      ? ts.createSourceFile(
-          name,
-          "export const browser = window; export const dom = document; export const test = jest; export type Element = React.ReactNode;",
-          ts.ScriptTarget.Latest,
-        )
-      : getSourceFile(
-          name,
-          languageVersion,
-          onError,
-          shouldCreateNewSourceFile,
-        );
-  const program = ts.createProgram([file], parsed.options, host);
-  const errors = ts
-    .getPreEmitDiagnostics(program)
-    .map((diagnostic) =>
-      ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"),
-    )
-    .join("\n");
-  expect(errors).toContain("window");
-  expect(errors).toContain("document");
-  expect(errors).toContain("jest");
-  expect(errors).toContain("React");
 });

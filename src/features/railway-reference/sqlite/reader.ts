@@ -5,8 +5,8 @@ import {
   type MilestoneDisplayInterval,
 } from "../milestone-display";
 
-import type { MilestoneId } from "@shared/railway-domain/milestone-id";
-import type { RailwaySectionId } from "@shared/railway-domain/railway-section-id";
+import type { MilestoneId } from "@arow/contract/domain/milestone-id";
+import type { RailwaySectionId } from "@arow/contract/domain/railway-section-id";
 import {
   FIND_MILESTONE_QUERY,
   FIND_PREVIOUS_MILESTONE_QUERY,
@@ -15,7 +15,7 @@ import {
   FIND_RAILWAY_MILESTONE_BOUNDS_QUERY,
   LOAD_SEARCHABLE_RAILWAYS_QUERY,
   visibleMilestonesQuery,
-} from "./queries";
+} from "@arow/contract/reference/queries";
 
 export function readVisibleMilestoneRows(
   database: Pick<SQLiteDatabase, "getAllAsync">,

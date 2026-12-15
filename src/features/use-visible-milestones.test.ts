@@ -1,7 +1,7 @@
 import { act, renderHook } from "@testing-library/react-native";
-import { Milestone } from "@shared/railway-domain/milestone";
-import { MilestoneId } from "@shared/railway-domain/milestone-id";
-import { RailwaySectionId } from "@shared/railway-domain/railway-section-id";
+import { Milestone } from "@arow/contract/domain/milestone";
+import { MilestoneId } from "@arow/contract/domain/milestone-id";
+import { RailwaySectionId } from "@arow/contract/domain/railway-section-id";
 import type { MapViewport } from "@/types/map-viewport";
 import type { RailwayReferenceModel } from "./railway-reference/context";
 import { useRailwayReference } from "./use-railway-reference";

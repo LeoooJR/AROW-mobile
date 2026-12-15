@@ -1,5 +1,5 @@
-import { RailwaySectionId } from "@shared/railway-domain/railway-section-id";
-import { MilestoneId } from "@shared/railway-domain/milestone-id";
+import { RailwaySectionId } from "@arow/contract/domain/railway-section-id";
+import { MilestoneId } from "@arow/contract/domain/milestone-id";
 import {
   act,
   fireEvent,
@@ -10,7 +10,7 @@ import {
 import { type ReactElement } from "react";
 import { AppState, Pressable, Text } from "react-native";
 
-import { Milestone } from "@shared/railway-domain/milestone";
+import { Milestone } from "@arow/contract/domain/milestone";
 import { getMockLocationExecutor } from "@/features/simulation/mock-location";
 import { prepareSimulationNotifications } from "@/features/simulation/simulation-notifications";
 

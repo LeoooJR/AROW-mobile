@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react-native";
 import * as ReactNative from "react-native";
 
-import { RailwaySectionId } from "@shared/railway-domain/railway-section-id";
+import { RailwaySectionId } from "@arow/contract/domain/railway-section-id";
 
 import { MAP_LAYER_IDS } from "./layer-ids";
 import RailwayLinesSource from "./railway-lines-source";

@@ -2,7 +2,7 @@ import type {
   MilestoneInputResolution,
   MilestoneResolution,
 } from "@/features/railway-reference/search/contracts";
-import type { RailwayMilestoneRange } from "@shared/railway-domain/railway-milestone-range";
+import type { RailwayMilestoneRange } from "@arow/contract/domain/railway-milestone-range";
 
 export function outOfRangeMilestoneResolution(
   range: RailwayMilestoneRange,

@@ -1,4 +1,4 @@
-import { validateBundledRailwayAssets } from "../shared/railway-reference/asset-validation";
+import { validateBundledRailwayAssets } from "@arow/contract/node/snapshot/asset-validation";
 
 try {
   validateBundledRailwayAssets();

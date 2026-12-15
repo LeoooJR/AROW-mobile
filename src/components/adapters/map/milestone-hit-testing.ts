@@ -1,5 +1,5 @@
 import type { PixelPoint } from "@maplibre/maplibre-react-native";
-import type { Milestone } from "@shared/railway-domain/milestone";
+import type { Milestone } from "@arow/contract/domain/milestone";
 import type { MilestoneDisplayInterval } from "@/features/railway-reference/milestone-display";
 import { milestoneFromFeature } from "./feature-parsing";
 import { milestoneHitRadius } from "./hit-policy";

@@ -1,8 +1,8 @@
 /** @jest-environment node */
 import { DatabaseSync } from "node:sqlite";
 import type { SQLiteDatabase } from "expo-sqlite";
-import { MilestoneId } from "@shared/railway-domain/milestone-id";
-import { RailwaySectionId } from "@shared/railway-domain/railway-section-id";
+import { MilestoneId } from "@arow/contract/domain/milestone-id";
+import { RailwaySectionId } from "@arow/contract/domain/railway-section-id";
 import { findMilestoneNeighbours } from "./repository";
 import {
   readPreviousMilestoneRow,
@@ -13,7 +13,7 @@ import {
   FIND_PREVIOUS_MILESTONE_QUERY,
   FIND_NEXT_MILESTONE_QUERY,
   FIND_CURRENT_MILESTONE_QUERY,
-} from "./sqlite/queries";
+} from "@arow/contract/reference/queries";
 import { milestoneRowsToNeighbours } from "./mapping/milestone-neighbours-mapper";
 
 const id = (position: number, rank = 1, code = "001000") =>

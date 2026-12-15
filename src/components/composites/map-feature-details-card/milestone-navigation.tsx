@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Text, useColorScheme, View } from "react-native";
 import MilestoneChevronIcon from "@/components/primitives/icons/milestone-chevron-icon";
 import Button from "@/components/primitives/button";
-import type { MilestoneNeighbours } from "@shared/railway-domain/milestone-neighbours";
+import type { MilestoneNeighbours } from "@arow/contract/domain/milestone-neighbours";
 
 export interface MilestoneNavigationProps {
   readonly neighbours?: MilestoneNeighbours;

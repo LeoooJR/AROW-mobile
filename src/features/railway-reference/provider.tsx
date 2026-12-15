@@ -9,8 +9,8 @@ import {
 } from "react";
 import { SQLiteProvider, useSQLiteContext } from "expo-sqlite";
 
-import type { Milestone } from "@shared/railway-domain/milestone";
-import type { MilestoneId } from "@shared/railway-domain/milestone-id";
+import type { Milestone } from "@arow/contract/domain/milestone";
+import type { MilestoneId } from "@arow/contract/domain/milestone-id";
 import type { RailwaySearchState } from "@/features/railway-reference/search/contracts";
 import {
   RailwayReferenceContext,
@@ -24,8 +24,8 @@ import {
   loadSearchableRailways,
 } from "@/features/railway-reference/repository";
 import railwayReferenceDatabaseAsset from "@/statics/railway_reference.sqlite";
-import { RAILWAY_REFERENCE_DATABASE_NAME } from "@shared/railway-reference/database-version";
-import type { RailwaySectionId } from "@shared/railway-domain/railway-section-id";
+import { RAILWAY_REFERENCE_DATABASE_NAME } from "@arow/contract/reference/database-version";
+import type { RailwaySectionId } from "@arow/contract/domain/railway-section-id";
 import type { MapViewport } from "@/types/map-viewport";
 import type { MilestoneDisplayInterval } from "./milestone-display";
 

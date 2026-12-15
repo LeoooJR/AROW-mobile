@@ -24,4 +24,4 @@ Keep the written PK for display. Compare and order positions numerically, so `00
 
 ## Where the rules belong
 
-Keep identities, constructor inputs and validation together in the framework-independent [shared railway domain](../shared/railway-domain/). Import each model from its own module. The [railway reference feature](../src/features/railway-reference/) maps database records into those models. Search form state, map selection, simulation state and Desktop messages belong to their respective owners.
+Keep identities, constructor inputs and validation together in the framework-independent [railway domain in AROW-contract](https://github.com/LeoooJR/AROW-contract/tree/main/src/domain). Import each model from its own module. The [railway reference feature](../src/features/railway-reference/) maps database records into those models. Search form state, map selection, simulation state and Desktop messages belong to their respective owners.

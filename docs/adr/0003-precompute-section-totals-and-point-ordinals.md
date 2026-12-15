@@ -45,10 +45,10 @@ recorded points, independently of map density or geometry length.
 
 ## Evidence and related decisions
 
-- [Ordinal generation](../../script/data/railway-reference/milestone-metadata.ts),
-  [section insertion](../../script/data/railway-reference/database.ts),
-  [independent validation](../../script/shared/railway-reference/database-validation.ts)
-  and [runtime queries](../../src/features/railway-reference/sqlite/queries.ts).
+- [Ordinal generation](https://github.com/LeoooJR/AROW-contract/blob/main/src/preparation/import/milestone-metadata.ts),
+  [section insertion](https://github.com/LeoooJR/AROW-contract/blob/main/src/preparation/import/database.ts),
+  [independent validation](https://github.com/LeoooJR/AROW-contract/blob/main/src/preparation/snapshot/database-validation.ts)
+  and [runtime queries](https://github.com/LeoooJR/AROW-contract/blob/main/src/reference/queries.ts).
 - [Navigation integration tests](../../src/features/railway-reference/milestone-neighbours.node.test.ts).
 - Relies on [immutable generation](0001-generate-and-version-the-reference-asset.md)
   and the [accepted-point policy](0002-import-numerical-pks-with-audited-first-occurrence-deduplication.md).

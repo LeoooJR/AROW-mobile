@@ -1,15 +1,15 @@
-import { Railway } from "@shared/railway-domain/railway";
+import { Railway } from "@arow/contract/domain/railway";
 import type {
   RailwaySectionGeometry,
   RailwaySectionInput,
-} from "@shared/railway-domain/railway-section";
+} from "@arow/contract/domain/railway-section";
 import {
   isNonEmptyString,
   isRecord,
   isUnsignedInteger,
-} from "@shared/value-validation";
-import { decodeRailwaySectionDatabaseRow } from "@shared/railway-reference/records";
-import { isMilestoneLabelForPosition } from "@shared/railway-domain/kilometric-position";
+} from "@arow/contract/value-validation";
+import { decodeRailwaySectionDatabaseRow } from "@arow/contract/reference/records";
+import { isMilestoneLabelForPosition } from "@arow/contract/domain/kilometric-position";
 
 interface DecodedSearchableRailwaySection {
   readonly lineCode: string;

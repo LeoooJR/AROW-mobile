@@ -5,9 +5,9 @@ import {
   userEvent,
 } from "@testing-library/react-native";
 import { useColorScheme } from "react-native";
-import { Milestone } from "@shared/railway-domain/milestone";
-import { MilestoneId } from "@shared/railway-domain/milestone-id";
-import { RailwaySectionId } from "@shared/railway-domain/railway-section-id";
+import { Milestone } from "@arow/contract/domain/milestone";
+import { MilestoneId } from "@arow/contract/domain/milestone-id";
+import { RailwaySectionId } from "@arow/contract/domain/railway-section-id";
 import MilestoneDetailsCard from "./milestone-details-card";
 
 jest.mock("react-native/Libraries/Utilities/useColorScheme", () => ({

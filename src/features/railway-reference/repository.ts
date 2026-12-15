@@ -1,11 +1,11 @@
 import type { SQLiteDatabase } from "expo-sqlite";
 import type { MapViewport } from "@/types/map-viewport";
 import type { MilestoneDisplayInterval } from "./milestone-display";
-import type { MilestoneNeighbours } from "@shared/railway-domain/milestone-neighbours";
+import type { MilestoneNeighbours } from "@arow/contract/domain/milestone-neighbours";
 import { milestoneRowsToNeighbours } from "./mapping/milestone-neighbours-mapper";
 
-import type { Milestone } from "@shared/railway-domain/milestone";
-import type { MilestoneId } from "@shared/railway-domain/milestone-id";
+import type { Milestone } from "@arow/contract/domain/milestone";
+import type { MilestoneId } from "@arow/contract/domain/milestone-id";
 import { searchableSectionRowsToRailways } from "./mapping/railway-mapper";
 import {
   milestoneFromDatabaseRow,
@@ -20,9 +20,9 @@ import {
   readSearchableRailwayRows,
   readVisibleMilestoneRows,
 } from "./sqlite/reader";
-import type { Railway } from "@shared/railway-domain/railway";
-import type { RailwaySectionId } from "@shared/railway-domain/railway-section-id";
-import type { RailwayMilestoneBounds } from "@shared/railway-domain/railway-milestone-bounds";
+import type { Railway } from "@arow/contract/domain/railway";
+import type { RailwaySectionId } from "@arow/contract/domain/railway-section-id";
+import type { RailwayMilestoneBounds } from "@arow/contract/domain/railway-milestone-bounds";
 
 export async function findVisibleMilestones(
   database: Pick<SQLiteDatabase, "getAllAsync">,

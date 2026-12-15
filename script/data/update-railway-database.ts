@@ -1,4 +1,4 @@
-import { setupRailwayDatabase } from "./railway-reference/setup";
+import { setupRailwayDatabase } from "@arow/contract/node/import/install";
 
 setupRailwayDatabase().catch((cause: unknown) => {
   console.error(cause instanceof Error ? cause.message : cause);

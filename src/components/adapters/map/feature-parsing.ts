@@ -1,17 +1,17 @@
 import type { FeatureCollection, Point } from "geojson";
-import { RailwaySectionId } from "@shared/railway-domain/railway-section-id";
-import { MilestoneId } from "@shared/railway-domain/milestone-id";
-import { Milestone } from "@shared/railway-domain/milestone";
-import { Railway } from "@shared/railway-domain/railway";
-import type { RailwaySection } from "@shared/railway-domain/railway-section";
-import { isCanonicalRailwayLineCode } from "@shared/railway-domain/line-code";
-import { isMilestoneLabelForPosition } from "@shared/railway-domain/kilometric-position";
+import { RailwaySectionId } from "@arow/contract/domain/railway-section-id";
+import { MilestoneId } from "@arow/contract/domain/milestone-id";
+import { Milestone } from "@arow/contract/domain/milestone";
+import { Railway } from "@arow/contract/domain/railway";
+import type { RailwaySection } from "@arow/contract/domain/railway-section";
+import { isCanonicalRailwayLineCode } from "@arow/contract/domain/line-code";
+import { isMilestoneLabelForPosition } from "@arow/contract/domain/kilometric-position";
 import {
   isNonEmptyString,
   isPositiveInteger,
   isRecord,
   isUnsignedInteger,
-} from "@shared/value-validation";
+} from "@arow/contract/value-validation";
 import { geographicCoordinatesFromPosition } from "./geojson-validation";
 type MilestoneGeoJSONProperties = Readonly<
   ReturnType<Milestone["toGeoJSON"]>["properties"]

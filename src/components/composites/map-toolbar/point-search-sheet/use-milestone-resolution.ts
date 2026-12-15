@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 
-import type { Milestone } from "@shared/railway-domain/milestone";
-import { MilestoneId } from "@shared/railway-domain/milestone-id";
+import type { Milestone } from "@arow/contract/domain/milestone";
+import { MilestoneId } from "@arow/contract/domain/milestone-id";
 import { type MilestoneResolution } from "@/features/railway-reference/search/contracts";
 import { validateMilestoneInput } from "@/features/railway-reference/search/milestone-input";
 import {
   milestoneLookupErrorResolution,
   unavailableMilestoneResolution,
 } from "@/features/railway-reference/search/resolution-messages";
-import type { Railway } from "@shared/railway-domain/railway";
-import type { RailwaySection } from "@shared/railway-domain/railway-section";
+import type { Railway } from "@arow/contract/domain/railway";
+import type { RailwaySection } from "@arow/contract/domain/railway-section";
 
 interface LookupResult {
   readonly idValue: string;

@@ -1,7 +1,7 @@
 import {
   FIND_MILESTONE_QUERY,
   LOAD_SEARCHABLE_RAILWAYS_QUERY,
-} from "./queries";
+} from "@arow/contract/reference/queries";
 
 describe("railway reference queries", () => {
   test("uses the complete milestone projection for exact lookup", () => {

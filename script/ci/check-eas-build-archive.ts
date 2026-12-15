@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import {
   cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -30,6 +32,24 @@ async function checkEasBuildArchive(): Promise<void> {
     makeShallowCopyAsync(source: string, destination: string): Promise<void>;
   } = requireFromProject(join(dirname(easPackage), "build/vcs/local.js"));
 
+  const lock = JSON.parse(readFileSync("package-lock.json", "utf8")) as {
+    packages: Record<string, { resolved: string; integrity: string }>;
+  };
+  const contract = lock.packages["node_modules/@arow/contract"];
+  assert(
+    contract?.resolved.startsWith("file:vendor/"),
+    "Missing vendored contract lock entry.",
+  );
+  const contractArchive = contract.resolved.slice("file:".length);
+  const digest = createHash("sha512")
+    .update(readFileSync(contractArchive))
+    .digest("base64");
+  assert.equal(
+    contract.integrity,
+    `sha512-${digest}`,
+    "The contract archive differs from the lockfile.",
+  );
+
   const excluded = [
     "script/ci/check-architecture.ts",
     "script/ci/new-check.ts",
@@ -40,7 +60,8 @@ async function checkEasBuildArchive(): Promise<void> {
     "script/local/probe.ts",
     "script/build_and_run.sh",
     "script/future-area/tool.ts",
-    "script/shared/railway-reference/example.test.ts",
+    "script/shared/railway-reference/asset-validation.ts",
+    "shared/railway-reference/schema.ts",
     "script/build/example.spec.ts",
     "src/statics/railway_reference.import-report.json",
     "src/statics/milestones.geojson",
@@ -61,14 +82,9 @@ async function checkEasBuildArchive(): Promise<void> {
     "package-lock.json",
     "app.json",
     "script/build",
-    "script/shared",
-    "script/shared/railway-reference",
+    contractArchive,
     "script/build/check-railway-assets.ts",
     "script/build/future-check.ts",
-    "script/shared/railway-reference/asset-validation.ts",
-    "script/shared/railway-reference/database-validation.ts",
-    "script/shared/future-helper.ts",
-    "shared/railway-reference/schema.ts",
     "src/app/_layout.tsx",
     "src/statics/lignes-par-type.geojson",
     "src/statics/railway_reference.sqlite",
@@ -85,8 +101,8 @@ async function checkEasBuildArchive(): Promise<void> {
       ".easignore",
       "package.json",
       "script/build",
-      "script/shared",
-      "shared",
+      "package-lock.json",
+      contractArchive,
       "src/statics/lignes-par-type.geojson",
       "src/statics/railway_reference.sqlite",
     ];

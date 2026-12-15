@@ -6,7 +6,6 @@ module.exports = {
     "src/components/**/*.{ts,tsx}",
     "src/hooks/**/*.{ts,tsx}",
     "src/features/**/*.{ts,tsx}",
-    "shared/**/*.{ts,tsx}",
     "!**/*.{test,spec}.{ts,tsx}",
     "!**/{__tests__,__mocks__}/**",
     "!**/*.d.ts",
@@ -25,6 +24,5 @@ module.exports = {
     "\\.sqlite$": "<rootDir>/src/tests/asset-mock.ts",
     "^@/assets/(.*)$": "<rootDir>/assets/$1",
     "^@/(.*)$": "<rootDir>/src/$1",
-    "^@shared/(.*)$": "<rootDir>/shared/$1",
   },
 };

@@ -1,6 +1,6 @@
-import type { Milestone } from "@shared/railway-domain/milestone";
-import type { MilestoneId } from "@shared/railway-domain/milestone-id";
-import type { Railway } from "@shared/railway-domain/railway";
+import type { Milestone } from "@arow/contract/domain/milestone";
+import type { MilestoneId } from "@arow/contract/domain/milestone-id";
+import type { Railway } from "@arow/contract/domain/railway";
 
 export type RailwaySearchState =
   | { readonly status: "idle" }

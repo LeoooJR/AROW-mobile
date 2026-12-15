@@ -2,7 +2,7 @@
 import { DatabaseSync } from "node:sqlite";
 import type { SQLiteDatabase } from "expo-sqlite";
 import { findVisibleMilestones } from "./repository";
-import { milestoneVisibilityClassForPosition } from "@shared/railway-reference/milestone-visibility-class";
+import { milestoneVisibilityClassForPosition } from "@arow/contract/reference/milestone-visibility-class";
 import { milestoneFromDatabaseRow } from "./mapping/milestone-mapper";
 
 test("viewport SQL includes boundary points and both sides of the antimeridian", async () => {

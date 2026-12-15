@@ -1,10 +1,10 @@
-import { RailwaySectionId } from "@shared/railway-domain/railway-section-id";
-import { MilestoneId } from "@shared/railway-domain/milestone-id";
+import { RailwaySectionId } from "@arow/contract/domain/railway-section-id";
+import { MilestoneId } from "@arow/contract/domain/milestone-id";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
-import { Milestone } from "@shared/railway-domain/milestone";
-import { Railway } from "@shared/railway-domain/railway";
+import { Milestone } from "@arow/contract/domain/milestone";
+import { Railway } from "@arow/contract/domain/railway";
 import { useRailwayMilestoneBounds } from "./use-railway-milestone-bounds";
-import type { RailwayMilestoneBounds } from "@shared/railway-domain/railway-milestone-bounds";
+import type { RailwayMilestoneBounds } from "@arow/contract/domain/railway-milestone-bounds";
 
 const section = new Railway({
   code: "893000",
