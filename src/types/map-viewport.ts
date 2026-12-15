@@ -1,9 +1,6 @@
+import type { GeographicBounds } from "@arow/contract/geography/viewport";
+
 export interface MapViewport {
-  readonly bounds: readonly [
-    west: number,
-    south: number,
-    east: number,
-    north: number,
-  ];
+  readonly bounds: GeographicBounds;
   readonly zoom: number;
 }

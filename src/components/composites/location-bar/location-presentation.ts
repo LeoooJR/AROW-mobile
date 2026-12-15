@@ -1,4 +1,4 @@
-import { formatLocationDescriptor } from "@/utils/location-format";
+import { formatLocationDescriptor } from "@arow/contract/geography/location-format";
 import type {
   MockedLocationState,
   RealLocationState,

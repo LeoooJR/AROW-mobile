@@ -1,4 +1,4 @@
-import type { MilestoneFeatureCollection } from "./feature-parsing";
+import type { FeatureCollection, Point } from "geojson";
 import { MILESTONE_CIRCLES, milestoneDotLayerId } from "./hit-policy";
 import {
   GeoJSONSource,
@@ -54,7 +54,10 @@ const LABEL_LAYOUT = {
   "text-size": 10,
 } satisfies SymbolLayerSpecification["layout"];
 
-const EMPTY_MILESTONES: MilestoneFeatureCollection = {
+const EMPTY_MILESTONES: FeatureCollection<
+  Point,
+  ReturnType<Milestone["toGeoJSON"]>["properties"]
+> = {
   features: [],
   type: "FeatureCollection",
 };

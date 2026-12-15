@@ -5,7 +5,7 @@ import Svg, { Circle, Path } from "react-native-svg";
 
 import { MAP_LAYER_IDS } from "@/components/adapters/map/layer-ids";
 import type { GeographicCoordinatesWithHeading } from "@arow/contract/coordinates";
-import { normalizeDegrees } from "@/utils/angle";
+import { normalizeDegrees } from "@arow/contract/geography/angle";
 import { resolveColorTheme } from "@/utils/color-theme";
 
 export interface UserLocationMarkerProps {

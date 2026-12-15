@@ -163,7 +163,7 @@ records its own observations. Handling and automated coverage are rated separate
   fields; plus resolves the first recorded point, `499+752`. Punctuation is
   removed without explaining that normalization, which remains a usability
   limitation. This was typed input, not a clipboard-paste test.
-- **Coverage:** Existing [input tests](../src/features/railway-reference/search/milestone-input.test.ts)
+- **Coverage:** Existing [input tests](https://github.com/LeoooJR/AROW-contract/blob/main/test/railway-domain/milestone-input.test.ts)
   cover sanitization/validation; this exact decimal-style journey is not in the
   configured Maestro flows. Add comma, signed numbers, partial metrics, and
   clipboard variants when this entry is revisited.

@@ -12,7 +12,7 @@ import type { MilestoneSearchModel } from "@/features/railway-reference/search/c
 import {
   isRailwayQueryReady,
   searchRailways,
-} from "@/features/railway-reference/search/railway-search";
+} from "@arow/contract/reference/railway-search";
 import type { Railway } from "@arow/contract/domain/railway";
 
 const EMPTY_RAILWAYS: readonly Railway[] = [];

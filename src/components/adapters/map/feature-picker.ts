@@ -9,7 +9,7 @@ import type { RailwaySection } from "@arow/contract/domain/railway-section";
 import { milestoneDisplayInterval } from "@/features/railway-reference/milestone-display";
 import type { MapLayerVisibility } from "./layer-visibility";
 import { MAP_LAYER_IDS } from "./layer-ids";
-import { railwayFromFeature } from "./feature-parsing";
+import { railwayFromFeature } from "@arow/contract/reference/feature-decoding";
 import {
   eligibleMilestoneCandidates,
   nearestMilestoneWithinTarget,

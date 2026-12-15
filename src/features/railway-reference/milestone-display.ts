@@ -1,15 +1,4 @@
-import type { MilestoneVisibilityClass } from "@arow/contract/reference/milestone-visibility-class";
-
-export type MilestoneDisplayInterval = 1000 | 500 | 100 | 1;
-
-export const MILESTONE_DISPLAY_CLASSES: Readonly<
-  Record<MilestoneDisplayInterval, readonly MilestoneVisibilityClass[]>
-> = {
-  1000: [0],
-  500: [0, 1],
-  100: [0, 1, 2],
-  1: [0, 1, 2, 3],
-};
+import type { MilestoneDisplayInterval } from "@arow/contract/reference/milestone-visibility-class";
 
 interface MilestoneDisplayBand {
   readonly minZoom: number;

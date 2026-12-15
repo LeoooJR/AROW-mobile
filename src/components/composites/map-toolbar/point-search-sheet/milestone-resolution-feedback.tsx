@@ -3,7 +3,7 @@ import { Text, View } from "react-native";
 
 import type { MilestoneResolution } from "@/features/railway-reference/search/contracts";
 import type { Railway } from "@arow/contract/domain/railway";
-import { formatGeographicCoordinates } from "@/utils/location-format";
+import { formatGeographicCoordinates } from "@arow/contract/geography/location-format";
 
 interface MilestoneResolutionFeedbackProps {
   readonly resolution: MilestoneResolution;

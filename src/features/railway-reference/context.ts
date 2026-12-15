@@ -1,7 +1,7 @@
 import { createContext } from "react";
 import type { Milestone } from "@arow/contract/domain/milestone";
 import type { MapViewport } from "@/types/map-viewport";
-import type { MilestoneDisplayInterval } from "./milestone-display";
+import type { MilestoneDisplayInterval } from "@arow/contract/reference/milestone-visibility-class";
 import type { MilestoneId } from "@arow/contract/domain/milestone-id";
 import type { MilestoneNeighbours } from "@arow/contract/domain/milestone-neighbours";
 

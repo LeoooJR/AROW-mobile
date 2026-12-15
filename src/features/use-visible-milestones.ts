@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { Milestone } from "@arow/contract/domain/milestone";
 import type { MapViewport } from "@/types/map-viewport";
 import { milestoneDisplayInterval } from "./railway-reference/milestone-display";
-import { normalizedViewportBounds } from "@/components/adapters/map/viewport";
+import { normalizedViewportBounds } from "@arow/contract/geography/viewport";
 import { useRailwayReference } from "./use-railway-reference";
 
 const EMPTY_POINTS: readonly Milestone[] = [];

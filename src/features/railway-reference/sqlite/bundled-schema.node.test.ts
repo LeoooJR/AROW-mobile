@@ -2,7 +2,7 @@
 
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { MILESTONE_DISPLAY_CLASSES } from "../milestone-display";
+import { MILESTONE_DISPLAY_CLASSES } from "@arow/contract/reference/milestone-visibility-class";
 import { validatePointDisplayMetadata } from "@arow/contract/node/snapshot/point-display-metadata";
 
 import {
@@ -17,7 +17,7 @@ import {
   LOAD_SEARCHABLE_RAILWAYS_QUERY,
   visibleMilestonesQuery,
 } from "@arow/contract/reference/queries";
-import { searchableSectionRowsToRailways } from "@/features/railway-reference/mapping/railway-mapper";
+import { searchableSectionRowsToRailways } from "@arow/contract/reference/railway-mapper";
 
 const databasePath = path.join(
   __dirname,

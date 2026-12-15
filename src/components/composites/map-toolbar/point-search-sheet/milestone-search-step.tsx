@@ -7,7 +7,7 @@ import KilometerStepButton from "@/components/composites/map-toolbar/point-searc
 import PointSearchStepHeader from "@/components/composites/map-toolbar/point-search-sheet/point-search-step-header";
 import TextField from "@/components/primitives/text-field";
 import type { MilestoneResolution } from "@/features/railway-reference/search/contracts";
-import { validateMilestoneInput } from "@/features/railway-reference/search/milestone-input";
+import { stepMilestoneKilometer } from "@arow/contract/domain/milestone-input";
 import type { Railway } from "@arow/contract/domain/railway";
 import type { RailwaySection } from "@arow/contract/domain/railway-section";
 
@@ -48,34 +48,15 @@ export default function MilestoneSearchStep({
   const disabled = selectedSection === undefined;
   const invalid = resolution.status === "error";
   const step = new MilestoneStep(selectedSection, resolution);
-  const currentKilometer = /^\d+$/.test(kilometer) ? Number(kilometer) : NaN;
   const range = selectedSection?.milestoneRange;
-  const minimum = Math.floor((range?.minimumPositionMeters ?? 0) / 1000);
-  const minimumMetric = String(
-    (range?.minimumPositionMeters ?? 0) % 1000,
-  ).padStart(3, "0");
-  const canDecrease =
-    validateMilestoneInput(
-      selectedSection,
-      String(currentKilometer - 1),
-      metric,
-    ).status === "ready";
-  const canIncrease =
-    validateMilestoneInput(
-      selectedSection,
-      String(kilometer === "" ? minimum : currentKilometer + 1),
-      kilometer === "" && metric === "" ? minimumMetric : metric,
-    ).status === "ready";
+  const input = { kilometer, metric };
+  const previous = stepMilestoneKilometer(range, input, -1);
+  const next = stepMilestoneKilometer(range, input, 1);
 
   function increaseKilometer(): void {
-    if (kilometer === "" && range !== undefined) {
-      onKilometerChange(String(minimum));
-      if (metric === "") {
-        onMetricChange(minimumMetric);
-      }
-      return;
-    }
-    onKilometerChange(String(currentKilometer + 1));
+    if (next === undefined) return;
+    onKilometerChange(next.kilometer);
+    if (next.metric !== metric) onMetricChange(next.metric);
   }
 
   return (
@@ -100,8 +81,11 @@ export default function MilestoneSearchStep({
           </Text>
           <View className="flex-row items-center gap-1">
             <KilometerStepButton
-              disabled={!canDecrease}
-              onPress={() => onKilometerChange(String(currentKilometer - 1))}
+              disabled={previous === undefined}
+              onPress={() => {
+                if (previous !== undefined)
+                  onKilometerChange(previous.kilometer);
+              }}
             />
             <TextField
               className="min-w-0 flex-1 px-1"
@@ -118,7 +102,7 @@ export default function MilestoneSearchStep({
             />
             <KilometerStepButton
               increase
-              disabled={!canIncrease}
+              disabled={next === undefined}
               onPress={increaseKilometer}
             />
           </View>

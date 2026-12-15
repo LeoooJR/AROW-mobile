@@ -1,8 +1,7 @@
-import {
-  milestoneDisplayInterval,
-  type MilestoneDisplayInterval,
-} from "@/features/railway-reference/milestone-display";
+import { milestoneDisplayInterval } from "@/features/railway-reference/milestone-display";
 import { MAP_LAYER_IDS } from "./layer-ids";
+
+import type { MilestoneDisplayInterval } from "@arow/contract/reference/milestone-visibility-class";
 
 export const MILESTONE_CIRCLES = {
   normal: { radius: 4, stroke: 1 },

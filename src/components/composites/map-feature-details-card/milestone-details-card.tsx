@@ -1,7 +1,7 @@
 import { View } from "react-native";
 import type { Milestone } from "@arow/contract/domain/milestone";
 import Divider from "@/components/primitives/divider";
-import { formatGeographicCoordinates } from "@/utils/location-format";
+import { formatGeographicCoordinates } from "@arow/contract/geography/location-format";
 import MapFeatureDetailsFrame from "./map-feature-details-frame";
 import MapFeatureDetailsFacts from "./map-feature-details-facts";
 import MapFeatureDetailsFact from "./map-feature-details-fact";

@@ -1,12 +1,9 @@
-import type {
-  MilestoneInputResolution,
-  MilestoneResolution,
-} from "@/features/railway-reference/search/contracts";
+import type { MilestoneResolution } from "@/features/railway-reference/search/contracts";
 import type { RailwayMilestoneRange } from "@arow/contract/domain/railway-milestone-range";
 
 export function outOfRangeMilestoneResolution(
   range: RailwayMilestoneRange,
-): MilestoneInputResolution {
+): Extract<MilestoneResolution, { readonly status: "error" }> {
   return {
     message: `Repère hors section. Saisissez une valeur entre ${range.minimumLabel} et ${range.maximumLabel}.`,
     status: "error",

@@ -50,7 +50,7 @@ framework-dependent logic into shared domain classes.
 
 - [Search workflow](../search-to-simulation.md),
   [search contracts](../../src/features/railway-reference/search/contracts.ts),
-  [repository](../../src/features/railway-reference/repository.ts) and
+  [repository](https://github.com/LeoooJR/AROW-contract/blob/main/src/reference/repository.ts) and
   [entry hook](../../src/features/use-railway-reference.ts).
 - [Dependency boundary checks](../../script/ci/architecture/check.ts).
 - Organises the retrieval operations described in

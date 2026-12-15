@@ -3,9 +3,10 @@ import { useEffect, useMemo, useState } from "react";
 import type { Milestone } from "@arow/contract/domain/milestone";
 import { MilestoneId } from "@arow/contract/domain/milestone-id";
 import { type MilestoneResolution } from "@/features/railway-reference/search/contracts";
-import { validateMilestoneInput } from "@/features/railway-reference/search/milestone-input";
+import { validateMilestoneInput } from "@arow/contract/domain/milestone-input";
 import {
   milestoneLookupErrorResolution,
+  outOfRangeMilestoneResolution,
   unavailableMilestoneResolution,
 } from "@/features/railway-reference/search/resolution-messages";
 import type { Railway } from "@arow/contract/domain/railway";
@@ -31,22 +32,20 @@ export default function useMilestoneResolution({
   metric,
   section,
 }: UseMilestoneResolutionInput): MilestoneResolution {
-  const inputResolution = validateMilestoneInput(section, kilometer, metric);
-  const positionMeters =
-    inputResolution.status === "ready"
-      ? inputResolution.positionMeters
-      : undefined;
-  const lookup = useMemo<MilestoneId | undefined>(() => {
-    if (
-      positionMeters === undefined ||
-      line === undefined ||
-      section === undefined
-    ) {
-      return undefined;
-    }
-
-    return new MilestoneId(section.id, positionMeters);
-  }, [line, positionMeters, section]);
+  const { inputResolution, lookup } = useMemo(() => {
+    const inputResolution = validateMilestoneInput(
+      section?.milestoneRange,
+      kilometer,
+      metric,
+    );
+    const lookup =
+      line !== undefined &&
+      section !== undefined &&
+      inputResolution.status === "ready"
+        ? new MilestoneId(section.id, inputResolution.positionMeters)
+        : undefined;
+    return { inputResolution, lookup };
+  }, [kilometer, line, metric, section]);
   const idValue = lookup?.value;
   const [result, setResult] = useState<LookupResult>();
 
@@ -89,7 +88,9 @@ export default function useMilestoneResolution({
   }, [findMilestone, idValue, kilometer, lookup, metric]);
 
   if (inputResolution.status !== "ready") {
-    return inputResolution;
+    return inputResolution.status === "out-of-range"
+      ? outOfRangeMilestoneResolution(inputResolution.range)
+      : inputResolution;
   }
   if (lookup === undefined || idValue === undefined) {
     return { status: "incomplete" };

@@ -25,8 +25,3 @@ export type MilestoneResolution =
   | { readonly status: "loading" }
   | { readonly message: string; readonly status: "error" }
   | { readonly milestone: Milestone; readonly status: "ready" };
-
-export type MilestoneInputResolution =
-  | { readonly status: "incomplete" }
-  | { readonly message: string; readonly status: "error" }
-  | { readonly positionMeters: number; readonly status: "ready" };

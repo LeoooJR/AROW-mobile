@@ -22,12 +22,16 @@ import {
   findRailwayMilestoneBounds as findBoundsInDatabase,
   findVisibleMilestones as findVisibleInDatabase,
   loadSearchableRailways,
-} from "@/features/railway-reference/repository";
+} from "@arow/contract/reference/repository";
 import railwayReferenceDatabaseAsset from "@/statics/railway_reference.sqlite";
 import { RAILWAY_REFERENCE_DATABASE_NAME } from "@arow/contract/reference/database-version";
 import type { RailwaySectionId } from "@arow/contract/domain/railway-section-id";
 import type { MapViewport } from "@/types/map-viewport";
-import type { MilestoneDisplayInterval } from "./milestone-display";
+import {
+  MILESTONE_DISPLAY_CLASSES,
+  type MilestoneDisplayInterval,
+} from "@arow/contract/reference/milestone-visibility-class";
+import { sortRailwaysByName } from "@arow/contract/reference/railway-search";
 
 export interface RailwayReferenceProviderProps {
   readonly children: ReactNode;
@@ -58,7 +62,10 @@ function RailwayReferenceDataProvider({
     void loadSearchableRailways(database).then(
       (railways) => {
         if (mounted.current) {
-          setSearchState({ railways, status: "ready" });
+          setSearchState({
+            railways: sortRailwaysByName(railways),
+            status: "ready",
+          });
         }
       },
       () => {
@@ -83,7 +90,11 @@ function RailwayReferenceDataProvider({
   );
   const findVisibleMilestones = useCallback(
     (bounds: MapViewport["bounds"], interval: MilestoneDisplayInterval) =>
-      findVisibleInDatabase(database, bounds, interval),
+      findVisibleInDatabase(
+        database,
+        bounds,
+        MILESTONE_DISPLAY_CLASSES[interval],
+      ),
     [database],
   );
   const value = useMemo<RailwayReferenceModel>(

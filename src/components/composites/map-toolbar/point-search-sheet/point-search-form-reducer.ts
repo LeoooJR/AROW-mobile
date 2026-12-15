@@ -1,14 +1,10 @@
 import {
   parsePastedMilestone,
   sanitizeMilestonePart,
-} from "@/features/railway-reference/search/milestone-input";
+  type MilestoneInput,
+} from "@arow/contract/domain/milestone-input";
 import type { Railway } from "@arow/contract/domain/railway";
 import type { RailwaySection } from "@arow/contract/domain/railway-section";
-
-export interface MilestoneInput {
-  readonly kilometer: string;
-  readonly metric: string;
-}
 
 export type PointSearchSelection =
   | { readonly stage: "line" }
