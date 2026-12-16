@@ -8,6 +8,7 @@ import type { MilestoneResolution } from "@/features/railway-reference/search/co
 interface PointSearchFooterProps {
   readonly bottomInset: number;
   readonly compact: boolean;
+  readonly canSelectSimulationTarget: boolean;
   readonly onMilestoneSelect: (milestone: Milestone) => void;
   readonly resolution: MilestoneResolution;
 }
@@ -15,10 +16,15 @@ interface PointSearchFooterProps {
 export default function PointSearchFooter({
   bottomInset,
   compact,
+  canSelectSimulationTarget,
   onMilestoneSelect,
   resolution,
 }: PointSearchFooterProps): ReactElement {
-  const ready = resolution.status === "ready";
+  const milestone =
+    canSelectSimulationTarget && resolution.status === "ready"
+      ? resolution.milestone
+      : undefined;
+  const ready = milestone !== undefined;
 
   return (
     <View
@@ -30,9 +36,7 @@ export default function PointSearchFooter({
         className={ready ? undefined : "bg-surface-muted"}
         disabled={!ready}
         onPress={() => {
-          if (resolution.status === "ready") {
-            onMilestoneSelect(resolution.milestone);
-          }
+          if (milestone !== undefined) onMilestoneSelect(milestone);
         }}
         role="button"
         size="form"

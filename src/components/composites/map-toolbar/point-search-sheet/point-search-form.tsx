@@ -45,6 +45,7 @@ export default function PointSearchForm({
         metric={milestone.metric}
         onKilometerChange={milestone.changeKilometer}
         onMetricChange={milestone.changeMetric}
+        onKilometerStep={milestone.stepKilometer}
         placeholderColor={placeholderColor}
         resolution={milestone.resolution}
         selectedLine={milestone.line}

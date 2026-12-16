@@ -25,6 +25,7 @@ export interface MilestoneSearchFormModel {
   readonly line?: Railway;
   readonly metric: string;
   readonly resolution: MilestoneResolution;
+  readonly stepKilometer: (direction: -1 | 1) => void;
   readonly section?: RailwaySection;
 }
 

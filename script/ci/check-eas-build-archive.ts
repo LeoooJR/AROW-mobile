@@ -8,7 +8,6 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
-  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { createRequire } from "node:module";
@@ -78,6 +77,7 @@ async function checkEasBuildArchive(): Promise<void> {
     "modules/arow-mock-location/android/build/output.jar",
   ];
   const required = [
+    ".npmrc",
     "package.json",
     "package-lock.json",
     "app.json",
@@ -99,6 +99,7 @@ async function checkEasBuildArchive(): Promise<void> {
     const archive = join(directory, "archive");
     const actualInputs = [
       ".easignore",
+      ".npmrc",
       "package.json",
       "script/build",
       "package-lock.json",
@@ -135,11 +136,18 @@ async function checkEasBuildArchive(): Promise<void> {
       );
     }
 
-    // EAS runs the hook after dependency installation.
-    symlinkSync(
-      resolve("node_modules"),
-      join(archive, "node_modules"),
-      "junction",
+    // Install from the uploaded lockfile and archive before calling the hook.
+    execFileSync(
+      "npm",
+      [
+        "ci",
+        "--include=dev",
+        "--ignore-scripts",
+        "--prefer-offline",
+        "--no-audit",
+        "--no-fund",
+      ],
+      { cwd: archive, stdio: "inherit" },
     );
     execFileSync("npm", ["run", "eas-build-post-install"], {
       cwd: archive,

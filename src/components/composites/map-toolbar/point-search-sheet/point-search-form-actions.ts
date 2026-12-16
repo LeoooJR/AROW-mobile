@@ -6,6 +6,7 @@ import type { RailwaySection } from "@arow/contract/domain/railway-section";
 
 export interface PointSearchFormActions {
   readonly changeKilometer: (value: string) => void;
+  readonly stepKilometer: (direction: -1 | 1) => void;
   readonly changeMetric: (value: string) => void;
   readonly changeQuery: (query: string) => void;
   readonly resetLine: () => void;
@@ -22,6 +23,9 @@ export default function createPointSearchFormActions(
     },
     changeMetric(value: string): void {
       dispatch({ field: "metric", type: "milestone-input-changed", value });
+    },
+    stepKilometer(direction: -1 | 1): void {
+      dispatch({ direction, type: "kilometer-stepped" });
     },
     changeQuery(query: string): void {
       dispatch({ query, type: "query-changed" });

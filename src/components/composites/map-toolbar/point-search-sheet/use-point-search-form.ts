@@ -27,6 +27,7 @@ export default function usePointSearchForm(
   const {
     changeKilometer,
     changeMetric,
+    stepKilometer,
     changeQuery,
     resetLine,
     selectLine: selectSearchLine,
@@ -43,7 +44,6 @@ export default function usePointSearchForm(
   const resolution = useMilestoneResolution({
     findMilestone: search.findMilestone,
     kilometer: state.input.kilometer,
-    line,
     metric: state.input.metric,
     section,
   });
@@ -66,6 +66,7 @@ export default function usePointSearchForm(
       metric: state.input.metric,
       resolution,
       section,
+      stepKilometer,
     },
     section: {
       line,

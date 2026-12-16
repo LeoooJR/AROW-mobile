@@ -20,6 +20,7 @@ import { resolveColorTheme } from "@/utils/color-theme";
 interface PointSearchSheetProps {
   readonly isOpen: boolean;
   readonly onDismiss: () => void;
+  readonly canSelectSimulationTarget: boolean;
   readonly onMilestoneSelect: (milestone: Milestone) => void;
   readonly search: MilestoneSearchModel;
 }
@@ -27,6 +28,7 @@ interface PointSearchSheetProps {
 export default function PointSearchSheet({
   isOpen,
   onDismiss,
+  canSelectSimulationTarget,
   onMilestoneSelect,
   search,
 }: PointSearchSheetProps): ReactElement {
@@ -73,6 +75,7 @@ export default function PointSearchSheet({
         <PointSearchFooter
           bottomInset={insets.bottom}
           compact={compact}
+          canSelectSimulationTarget={canSelectSimulationTarget}
           onMilestoneSelect={onMilestoneSelect}
           resolution={form.milestone.resolution}
         />

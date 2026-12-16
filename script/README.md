@@ -3,13 +3,13 @@
 Run commands from the repository root. To add a tool, choose its directory by
 where it runs and whether EAS Build needs it.
 
-| Area           | Responsibility                                                                                                         | Sent to EAS Build? |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------ |
-| `build/`       | Build entry points; verify the bundled railway GeoJSON and SQLite before native compilation                            | Yes                |
-| `data/`        | Download pinned sources, generate reference assets and import reports, and validate the complete local audit trail     | No                 |
-| `ci/`          | Architecture rules, validation-tooling checks, and EAS archive contract tests                                          | No                 |
-| `development/` | Local Android builds, release previews, and Metro startup                                                              | No                 |
-| `local/`       | Disposable task-specific investigations; only `.gitkeep` is tracked                                                    | No                 |
+| Area           | Responsibility                                                                                                     | Sent to EAS Build? |
+| -------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------ |
+| `build/`       | Build entry points; verify the bundled railway GeoJSON and SQLite before native compilation                        | Yes                |
+| `data/`        | Download pinned sources, generate reference assets and import reports, and validate the complete local audit trail | No                 |
+| `ci/`          | Architecture rules, validation-tooling checks, and EAS archive contract tests                                      | No                 |
+| `development/` | Local Android builds, release previews, and Metro startup                                                          | No                 |
+| `local/`       | Disposable task-specific investigations; only `.gitkeep` is tracked                                                | No                 |
 
 ## Commands and environments
 
@@ -44,7 +44,8 @@ EAS uploads `script/build/` and the package archive in `vendor/`. Local data
 commands, tests and the import report stay outside the EAS archive.
 
 After preparing the railway assets, run `npm run test:eas-archive` to verify the
-upload contents and run the post-install hook from the copied tree.
+upload contents. The check installs dependencies from the copied archive’s
+lockfile and runs its post-install hook.
 
 ## Local experiments
 

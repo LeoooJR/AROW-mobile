@@ -135,7 +135,8 @@ export default function Index() {
           mapFocused={selection.mapFocused}
           milestoneSearch={milestoneSearch}
           onMapFocusChange={selection.onMapFocusChange}
-          onMilestoneSelect={selection.onMilestoneSelect}
+          canSelectSimulationTarget={canSelectSimulationTarget}
+          onMilestoneSelect={onUsePoint}
           onVisibilityChange={selection.onVisibilityChange}
           visibility={selection.layerVisibility}
         />

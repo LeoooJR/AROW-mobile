@@ -54,7 +54,6 @@ describe("useMilestoneResolution", () => {
       useMilestoneResolution({
         findMilestone,
         kilometer: "509",
-        line,
         metric: "000",
         section,
       }),
@@ -71,7 +70,7 @@ describe("useMilestoneResolution", () => {
     const requestedId = findMilestone.mock.calls[0]?.[0] as MilestoneId;
     expect(requestedId).toBeInstanceOf(MilestoneId);
     expect(requestedId.value).toBe("893000:1:509000");
-    expect(requestedId.sectionId).toBe(section?.id);
+    expect(requestedId.sectionId.value).toBe(section?.id.value);
   });
 
   test("reports unavailable points and database failures", async () => {
@@ -80,7 +79,6 @@ describe("useMilestoneResolution", () => {
       useMilestoneResolution({
         findMilestone: findUnavailable,
         kilometer: "509",
-        line,
         metric: "000",
         section,
       }),
@@ -95,7 +93,6 @@ describe("useMilestoneResolution", () => {
       useMilestoneResolution({
         findMilestone: findError,
         kilometer: "509",
-        line,
         metric: "000",
         section,
       }),
@@ -111,17 +108,13 @@ describe("useMilestoneResolution", () => {
 
   test("correlates equivalent IDs from separately constructed sections", async () => {
     const found = milestone(509_000);
-    const findMilestone = jest
-      .fn()
-      .mockResolvedValueOnce(found)
-      .mockReturnValueOnce(new Promise(() => {}));
+    const findMilestone = jest.fn().mockResolvedValue(found);
     const view = await renderHook(
       ({ selected }: { readonly selected: typeof section }) =>
         useMilestoneResolution({
           findMilestone,
           kilometer: "509",
           metric: "000",
-          line,
           section: selected,
         }),
       { initialProps: { selected: section } },
@@ -143,7 +136,36 @@ describe("useMilestoneResolution", () => {
     expect(view.result.current).toEqual({ status: "ready", milestone: found });
     expect(
       findMilestone.mock.calls.map(([id]) => (id as MilestoneId).value),
-    ).toEqual(["893000:1:509000", "893000:1:509000"]);
+    ).toEqual(["893000:1:509000"]);
+  });
+
+  test("keeps the canonical lookup and formats absent feedback from the current input", async () => {
+    const lookup = deferred<Milestone | undefined>();
+    const findMilestone = jest.fn().mockReturnValue(lookup.promise);
+    const view = await renderHook(
+      ({ kilometer }: { readonly kilometer: string }) =>
+        useMilestoneResolution({
+          findMilestone,
+          kilometer,
+          metric: "000",
+          section,
+        }),
+      { initialProps: { kilometer: "509" } },
+    );
+    await view.rerender({ kilometer: "0509" });
+    lookup.resolve(undefined);
+    await waitFor(() => {
+      expect(view.result.current).toEqual({
+        status: "error",
+        message: "Le repère 0509+000 n’est pas disponible dans cette section.",
+      });
+    });
+    await view.rerender({ kilometer: "00509" });
+    expect(view.result.current).toEqual({
+      status: "error",
+      message: "Le repère 00509+000 n’est pas disponible dans cette section.",
+    });
+    expect(findMilestone).toHaveBeenCalledTimes(1);
   });
 
   test("ignores a stale lookup after the input changes", async () => {
@@ -157,7 +179,6 @@ describe("useMilestoneResolution", () => {
         useMilestoneResolution({
           findMilestone,
           kilometer: "509",
-          line,
           metric,
           section,
         }),

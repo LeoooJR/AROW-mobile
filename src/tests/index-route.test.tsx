@@ -290,6 +290,10 @@ describe("Index map feature selection", () => {
       screen.queryByRole("button", { name: "Utiliser ce point" }),
     ).not.toBeOnTheScreen();
     expect(screen.getByText("PK 241+000")).toBeOnTheScreen();
+    await user.press(
+      screen.getByRole("button", { name: "Choisir un repère recherché" }),
+    );
+    expect(screen.getByText("PK 241+000")).toBeOnTheScreen();
     expect(mockStartSimulation).not.toHaveBeenCalled();
     expect(mockStopSimulation).not.toHaveBeenCalled();
     await user.press(

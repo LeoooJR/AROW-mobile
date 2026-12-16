@@ -1,6 +1,7 @@
 import {
   parsePastedMilestone,
   sanitizeMilestonePart,
+  stepMilestoneKilometer,
   type MilestoneInput,
 } from "@arow/contract/domain/milestone-input";
 import type { Railway } from "@arow/contract/domain/railway";
@@ -28,6 +29,7 @@ export type PointSearchFormAction =
   | { readonly query: string; readonly type: "query-changed" }
   | { readonly line: Railway; readonly type: "line-selected" }
   | { readonly type: "line-reset" }
+  | { readonly direction: -1 | 1; readonly type: "kilometer-stepped" }
   | {
       readonly section: RailwaySection;
       readonly type: "section-selected";
@@ -118,6 +120,14 @@ export default function pointSearchFormReducer(
       };
     case "section-selected":
       return selectSection(state, action.section);
+    case "kilometer-stepped": {
+      const input = stepMilestoneKilometer(
+        selectedSection(state.selection)?.milestoneRange,
+        state.input,
+        action.direction,
+      );
+      return input === undefined ? state : { ...state, input };
+    }
     case "milestone-input-changed":
       return changeMilestoneInput(state, action.field, action.value);
   }

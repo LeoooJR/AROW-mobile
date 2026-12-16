@@ -14,6 +14,7 @@ export interface MapToolbarProps {
   readonly mapFocused: boolean;
   readonly milestoneSearch: MilestoneSearchModel;
   readonly onMapFocusChange: (focused: boolean) => void;
+  readonly canSelectSimulationTarget: boolean;
   readonly onMilestoneSelect: (milestone: Milestone) => void;
   readonly onVisibilityChange: (
     layer: ToggleableMapLayer,
@@ -26,6 +27,7 @@ export default function MapToolbar({
   mapFocused,
   milestoneSearch,
   onMapFocusChange,
+  canSelectSimulationTarget,
   onMilestoneSelect,
   onVisibilityChange,
   visibility,
@@ -53,6 +55,7 @@ export default function MapToolbar({
         pointSearchOpen={openSheet === "pointSearch"}
       />
       <PointSearchSheet
+        canSelectSimulationTarget={canSelectSimulationTarget}
         isOpen={!mapFocused && openSheet === "pointSearch"}
         onDismiss={() => {
           setOpenSheet(undefined);

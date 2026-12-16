@@ -15,6 +15,7 @@ interface MilestoneSearchStepProps {
   readonly kilometer: string;
   readonly metric: string;
   readonly onKilometerChange: (value: string) => void;
+  readonly onKilometerStep: (direction: -1 | 1) => void;
   readonly onMetricChange: (value: string) => void;
   readonly placeholderColor: string;
   readonly resolution: MilestoneResolution;
@@ -40,6 +41,7 @@ export default function MilestoneSearchStep({
   metric,
   onKilometerChange,
   onMetricChange,
+  onKilometerStep,
   placeholderColor,
   resolution,
   selectedLine,
@@ -50,14 +52,8 @@ export default function MilestoneSearchStep({
   const step = new MilestoneStep(selectedSection, resolution);
   const range = selectedSection?.milestoneRange;
   const input = { kilometer, metric };
-  const previous = stepMilestoneKilometer(range, input, -1);
-  const next = stepMilestoneKilometer(range, input, 1);
-
-  function increaseKilometer(): void {
-    if (next === undefined) return;
-    onKilometerChange(next.kilometer);
-    if (next.metric !== metric) onMetricChange(next.metric);
-  }
+  const canStepBack = stepMilestoneKilometer(range, input, -1) !== undefined;
+  const canStepForward = stepMilestoneKilometer(range, input, 1) !== undefined;
 
   return (
     <View
@@ -81,11 +77,8 @@ export default function MilestoneSearchStep({
           </Text>
           <View className="flex-row items-center gap-1">
             <KilometerStepButton
-              disabled={previous === undefined}
-              onPress={() => {
-                if (previous !== undefined)
-                  onKilometerChange(previous.kilometer);
-              }}
+              disabled={!canStepBack}
+              onPress={() => onKilometerStep(-1)}
             />
             <TextField
               className="min-w-0 flex-1 px-1"
@@ -102,8 +95,8 @@ export default function MilestoneSearchStep({
             />
             <KilometerStepButton
               increase
-              disabled={next === undefined}
-              onPress={increaseKilometer}
+              disabled={!canStepForward}
+              onPress={() => onKilometerStep(1)}
             />
           </View>
         </View>

@@ -54,34 +54,32 @@ const props = {
   metric: "",
   onKilometerChange: jest.fn(),
   onMetricChange: jest.fn(),
+  onKilometerStep: jest.fn(),
   placeholderColor: "#7A7A74",
   resolution: { status: "incomplete" },
 } as const;
 
 describe("MilestoneSearchStep range hint", () => {
-  test("steps the kilometer independently of the metric part", async () => {
-    const onKilometerChange = jest.fn();
-    const onMetricChange = jest.fn();
+  test("requests one transition per kilometer step", async () => {
+    const onKilometerStep = jest.fn();
     const user = userEvent.setup();
     await render(
       <MilestoneSearchStep
         {...props}
         kilometer="509"
         metric="007"
-        onKilometerChange={onKilometerChange}
-        onMetricChange={onMetricChange}
+        onKilometerStep={onKilometerStep}
         selectedSection={railway.sections[0]}
       />,
     );
     await user.press(
       screen.getByRole("button", { name: "Augmenter d’un kilomètre" }),
     );
-    expect(onKilometerChange).toHaveBeenLastCalledWith("510");
+    expect(onKilometerStep).toHaveBeenLastCalledWith(1);
     await user.press(
       screen.getByRole("button", { name: "Diminuer d’un kilomètre" }),
     );
-    expect(onKilometerChange).toHaveBeenLastCalledWith("508");
-    expect(onMetricChange).not.toHaveBeenCalled();
+    expect(onKilometerStep).toHaveBeenLastCalledWith(-1);
   });
 
   test.each([
@@ -125,16 +123,14 @@ describe("MilestoneSearchStep range hint", () => {
   ] as const)(
     "only applies steps whose full PK remains in range (%s+%s, increase %s)",
     async (kilometer, metric, increase, expectedKilometer) => {
-      const onKilometerChange = jest.fn();
-      const onMetricChange = jest.fn();
+      const onKilometerStep = jest.fn();
       const user = userEvent.setup();
       await render(
         <MilestoneSearchStep
           {...props}
           kilometer={kilometer}
           metric={metric}
-          onKilometerChange={onKilometerChange}
-          onMetricChange={onMetricChange}
+          onKilometerStep={onKilometerStep}
           selectedSection={railway.sections[0]}
         />,
       );
@@ -146,11 +142,10 @@ describe("MilestoneSearchStep range hint", () => {
         }),
       );
       if (expectedKilometer === undefined) {
-        expect(onKilometerChange).not.toHaveBeenCalled();
+        expect(onKilometerStep).not.toHaveBeenCalled();
       } else {
-        expect(onKilometerChange).toHaveBeenCalledWith(expectedKilometer);
+        expect(onKilometerStep).toHaveBeenCalledWith(increase ? 1 : -1);
       }
-      expect(onMetricChange).not.toHaveBeenCalled();
     },
   );
 
@@ -172,22 +167,19 @@ describe("MilestoneSearchStep range hint", () => {
   });
 
   test("starts empty inputs at the first recorded position", async () => {
-    const onKilometerChange = jest.fn();
-    const onMetricChange = jest.fn();
+    const onKilometerStep = jest.fn();
     const user = userEvent.setup();
     await render(
       <MilestoneSearchStep
         {...props}
-        onKilometerChange={onKilometerChange}
-        onMetricChange={onMetricChange}
+        onKilometerStep={onKilometerStep}
         selectedSection={railway.sections[1]}
       />,
     );
     await user.press(
       screen.getByRole("button", { name: "Augmenter d’un kilomètre" }),
     );
-    expect(onKilometerChange).toHaveBeenCalledWith("0");
-    expect(onMetricChange).toHaveBeenCalledWith("005");
+    expect(onKilometerStep).toHaveBeenCalledWith(1);
   });
 
   test("shows recorded bounds and announces updates politely", async () => {

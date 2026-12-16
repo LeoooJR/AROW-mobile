@@ -138,6 +138,39 @@ describe("point search form reducer", () => {
     });
   });
 
+  test("steps both fields from the first recorded PK in a single action", () => {
+    const line = new Railway({
+      code: "893000",
+      name: "Fixture line",
+      sections: [
+        {
+          geometry: { status: "absent" },
+          milestoneRange: {
+            minimumLabel: "499+752",
+            minimumPositionMeters: 499_752,
+            maximumLabel: "511+600",
+            maximumPositionMeters: 511_600,
+          },
+          sectionRank: 1,
+        },
+      ],
+    });
+    const selected = pointSearchFormReducer(INITIAL_POINT_SEARCH_FORM_STATE, {
+      type: "line-selected",
+      line,
+    });
+    const first = pointSearchFormReducer(selected, {
+      type: "kilometer-stepped",
+      direction: 1,
+    });
+    expect(first.input).toEqual({ kilometer: "499", metric: "752" });
+    const next = pointSearchFormReducer(first, {
+      type: "kilometer-stepped",
+      direction: 1,
+    });
+    expect(next.input).toEqual({ kilometer: "500", metric: "752" });
+  });
+
   test("sanitizes individual milestone fields", () => {
     let state = changeInput(
       INITIAL_POINT_SEARCH_FORM_STATE,

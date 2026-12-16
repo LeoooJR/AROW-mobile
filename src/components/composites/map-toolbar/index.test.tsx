@@ -118,6 +118,7 @@ jest.mock("@/components/adapters/native-bottom-sheet", () => {
 });
 
 function ControlledToolbar({
+  canSelectSimulationTarget = true,
   findMilestone = async () => milestone,
   initiallyFocused = false,
   loadRailways = jest.fn(),
@@ -126,6 +127,7 @@ function ControlledToolbar({
   onMilestoneSelect = jest.fn(),
   onVisibilityChange = jest.fn(),
 }: {
+  readonly canSelectSimulationTarget?: boolean;
   readonly findMilestone?: MilestoneSearchModel["findMilestone"];
   readonly initiallyFocused?: boolean;
   readonly loadRailways?: jest.Mock;
@@ -141,6 +143,7 @@ function ControlledToolbar({
 
   return (
     <MapToolbar
+      canSelectSimulationTarget={canSelectSimulationTarget}
       mapFocused={mapFocused}
       milestoneSearch={{ findMilestone, loadRailways, state: searchState }}
       onMapFocusChange={(focused) => {
@@ -243,6 +246,7 @@ describe("MapToolbar", () => {
     const user = userEvent.setup();
     const { rerender } = await render(
       <MapToolbar
+        canSelectSimulationTarget
         mapFocused={false}
         milestoneSearch={{
           findMilestone: async () => milestone,
@@ -260,6 +264,7 @@ describe("MapToolbar", () => {
 
     await rerender(
       <MapToolbar
+        canSelectSimulationTarget
         mapFocused
         milestoneSearch={{
           findMilestone: async () => milestone,
@@ -343,6 +348,39 @@ describe("MapToolbar", () => {
     expect(requestedId).toBeInstanceOf(MilestoneId);
     expect(requestedId.value).toBe("893000:1:509000");
     expect(screen.queryByTestId("point-search-sheet")).not.toBeOnTheScreen();
+  });
+
+  test("lets users resolve a PK while target preparation is unavailable", async () => {
+    const user = userEvent.setup();
+    const onMilestoneSelect = jest.fn();
+    const { rerender } = await render(
+      <ControlledToolbar
+        canSelectSimulationTarget={false}
+        onMilestoneSelect={onMilestoneSelect}
+      />,
+    );
+    await user.press(
+      screen.getByRole("button", { name: "Rechercher un point" }),
+    );
+    await user.type(
+      screen.getByRole("searchbox", { name: "Nom de ligne ou code unique" }),
+      "893000",
+    );
+    await user.press(screen.getByTestId("line-result-893000"));
+    await user.type(screen.getByLabelText("Kilomètre"), "509");
+    await user.type(screen.getByLabelText("Partie métrique"), "000");
+    expect(
+      await screen.findByTestId("resolved-point-summary"),
+    ).toHaveTextContent(/509\+000/);
+    await user.press(screen.getByRole("button", { name: "Utiliser ce point" }));
+    expect(onMilestoneSelect).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole("button", { name: "Utiliser ce point" }),
+    ).toBeDisabled();
+
+    await rerender(<ControlledToolbar onMilestoneSelect={onMilestoneSelect} />);
+    await user.press(screen.getByRole("button", { name: "Utiliser ce point" }));
+    expect(onMilestoneSelect).toHaveBeenCalledWith(milestone);
   });
 
   test("formats resolved coordinates with their actual hemispheres", async () => {
