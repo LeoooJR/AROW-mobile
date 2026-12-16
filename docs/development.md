@@ -32,6 +32,25 @@ Once the map opens, choose how to test it.
   flow. The configured suite checks the missing-provider error before it
   selects AROW.
 
+## Railway reference assets
+
+Mobile installs the vendored `@arow/contract` package for railway data
+preparation and lookups. Use the package exports and their installed TypeScript
+declarations to check the available APIs. See the
+[Expo SQLite provider](../src/features/railway-reference/provider.tsx) for how
+Mobile calls `@arow/contract/reference/repository` and the
+[package provenance](../vendor/README.md) for the installed version.
+
+Run `npm run database:setup` to generate the SQLite database, line GeoJSON,
+and import report under `src/statics/`. Run `npm run database:check` to verify
+the local outputs with their audit report. EAS builds ship SQLite and GeoJSON
+and check them offline. See [repository tooling](../script/README.md#commands-and-environments).
+
+The Expo SQLite provider imports the bundled database into a versioned device
+file and reuses that copy on later launches. If you regenerate local assets
+with the current package and need the development app to import a fresh copy,
+stop the app and remove only its imported railway database.
+
 ## Everyday development
 
 Leave Metro running while you edit JavaScript or TypeScript. Save your change

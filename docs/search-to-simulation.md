@@ -4,8 +4,8 @@ You can inspect a recorded milestone on the [Android map](development.md#get-sta
 
 ## Find PK 509+000
 
-1. Open **Rechercher un point**. Enter `893000` and select **Ligne de Collonges-Fontaines à Lyon-Guillotière**. The form selects **Section 1** because this line has only one section. For other lines, enter the beginning of the code or at least two letters of the name, then choose a section if prompted.
-2. Enter `509` in the kilometre field and `000` in the metric field, or paste `509+000`. Wait for **Point résolu**. The app checks the section's recorded range, then looks up the exact PK in SQLite. A [gap in the records](railway-domain.md#read-a-sections-limits) can leave **Utiliser ce point** unavailable even within that range.
+1. Open **Rechercher un point**. Enter `893000` and select **Ligne de Collonges-Fontaines à Lyon-Guillotière**. The form selects **Section 1** because this line has only one section. For other lines, search by line name or code, then choose a section if prompted.
+2. Enter `509` in the kilometre field and `000` in the metric field, or paste `509+000`. Wait for **Point résolu**. If **Utiliser ce point** stays disabled, read the message under the PK fields and adjust your entry.
 3. Choose **Utiliser ce point**. If the keyboard hid the button, dismiss it and drag the sheet up. The sheet closes, the milestone layer becomes visible and the map opens the point's card. Check for **PK 509+000** at **45.74744 N, 4.85933 E**.
 
 ## Start and stop the simulation

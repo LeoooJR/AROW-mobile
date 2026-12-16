@@ -7,19 +7,17 @@ documented, and their numbers group related topics.
 
 ## Index
 
-- [0001 · Generate and version an immutable reference asset](0001-generate-and-version-the-reference-asset.md)
-- [0002 · Import numerical PKs with audited first-occurrence deduplication](0002-import-numerical-pks-with-audited-first-occurrence-deduplication.md)
-- [0003 · Precompute section totals and point ordinals](0003-precompute-section-totals-and-point-ordinals.md)
+- [0001 · Import a versioned railway database on device](0001-generate-and-version-the-reference-asset.md)
 - [0004 · Load visible points from SQLite with progressive display](0004-load-visible-points-from-sqlite.md)
-- [0005 · Store visibility classes with a narrow geographic index](0005-store-visibility-classes-with-a-narrow-index.md)
-- [0006 · Reference recorded section endpoints with deferred foreign keys](0006-reference-recorded-section-endpoints.md)
 - [0007 · Centralise native map feature picking](0007-centralise-native-map-feature-picking.md)
 - [0008 · Consolidate railway-reference ownership and feature entry hooks](0008-consolidate-railway-reference-feature-ownership.md)
 
-For current behavior, see the [database guide](../railway-database.md),
-[map interactions](../map-interactivity.md) or [search walkthrough](../search-to-simulation.md).
-The recorded benchmarks describe historical desktop workloads. Compare future
-measurements under documented conditions and verify Android performance separately.
+Decisions 0002, 0003, 0005 and 0006 are retired from the Mobile docs after
+contract adoption. The original decision records and benchmark results are
+in Mobile's Git history. Keep their numbers reserved.
+
+For current Mobile behavior, see [asset setup](../development.md#railway-reference-assets),
+[map interactions](../map-interactivity.md), or the [search walkthrough](../search-to-simulation.md).
 
 ## Adding or replacing a decision
 
