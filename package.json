@@ -6,7 +6,7 @@
     "node": ">=24"
   },
   "dependencies": {
-    "@arow/contract": "file:vendor/arow-contract-0.4.0.tgz",
+    "@arow/contract": "file:vendor/arow-contract-0.4.1.tgz",
     "@expo/html-elements": "^0.12.5",
     "@expo/ui": "~57.0.26",
     "@gluestack-ui/core": "^5.0.15",
