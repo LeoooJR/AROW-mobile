@@ -1,10 +1,10 @@
 # AROW-contract package provenance
 
-The npm lockfile pins [`arow-contract-0.4.1.tgz`](arow-contract-0.4.1.tgz)
+The npm lockfile pins [`arow-contract-0.4.2.tgz`](arow-contract-0.4.2.tgz)
 from contract revision
-`0323695ca3b51cf327681d158bbcadd4817716b7bccbca425f3a1178193a1b30`.
+`fa0027f46b9c3c5306ba474fb0228db83e35d90dbac24a34da6e6add9aab0fc7`.
 
 | Check           | SHA-256                                                            |
 | --------------- | ------------------------------------------------------------------ |
-| Source tree     | `9d6835c633f3e8e7b7ae1b43e79a9ee4cc04e39ba94d9be893c307acea7d09df` |
-| Package archive | `9b3faeba3ae24b7569bf6f07c3d58bb94ce02846121706c90e600e77fa5fdc1a` |
+| Source tree     | `b7a6c653c30ad751ff7314cb9a9c22133828f054bb422f3480be6fe3814e8b5b` |
+| Package archive | `e2ba9919202fb00cb20737a8327068540bfd7cc49325ce288558ea0ac397c17d` |
