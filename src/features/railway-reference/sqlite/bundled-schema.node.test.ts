@@ -176,7 +176,7 @@ describe("railway reference schema synchronization", () => {
       { visibility_class: 3, count: 3858 },
     ]);
     for (const classes of Object.values(MILESTONE_DISPLAY_CLASSES)) {
-      const sql = visibleMilestonesQuery(classes, false);
+      const sql = visibleMilestonesQuery(classes, "ordinary");
       const parameters = [45.7, 45.8, 4.8, 4.9, ...classes];
       const plan = database
         .prepare(`EXPLAIN QUERY PLAN ${sql}`)

@@ -79,7 +79,7 @@ describe("RailwayReferenceProvider", () => {
     expect(points.map((point) => point.id.value)).toEqual(["893000:1:509000"]);
     expect(getAllAsync).toHaveBeenCalledTimes(1);
     expect(getAllAsync).toHaveBeenCalledWith(
-      visibleMilestonesQuery([0, 1], false),
+      visibleMilestonesQuery([0, 1], "ordinary"),
       45,
       46,
       4,
