@@ -19,6 +19,7 @@ const MILESTONE_HIT_TOLERANCE: Readonly<
   1: 1,
 };
 
+/** Keep the first display band stable as the source layer ordering anchor. */
 export function milestoneDotLayerId(
   interval: MilestoneDisplayInterval,
 ): string {
@@ -27,9 +28,10 @@ export function milestoneDotLayerId(
     : `${MAP_LAYER_IDS.milestone.dots}-${interval}`;
 }
 
+/** Expand the rendered circle by the tap tolerance appropriate to its display interval. */
 export function milestoneHitRadius(
   zoom: number,
-  selected: boolean,
+  { selected }: { readonly selected: boolean },
 ): number | undefined {
   const interval = milestoneDisplayInterval(zoom);
   if (interval === undefined) return undefined;

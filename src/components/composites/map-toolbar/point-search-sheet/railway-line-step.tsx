@@ -22,6 +22,7 @@ interface RailwayLineStepProps {
   readonly selectedLine?: Railway;
 }
 
+/** Combine the catalogue search input and results into the initial search step. */
 export default function RailwayLineStep({
   onQueryChange,
   onReset,
@@ -69,15 +70,7 @@ export default function RailwayLineStep({
           />
           {results.length === 0 ? null : (
             <View className="mt-2 overflow-hidden rounded-lg border border-border-subtle">
-              {results.map((line) => (
-                <RailwayLineResult
-                  key={line.code}
-                  line={line}
-                  onPress={() => {
-                    onSelect(line);
-                  }}
-                />
-              ))}
+              {results.map(renderRailwayMatch)}
             </View>
           )}
         </View>
@@ -107,4 +100,16 @@ export default function RailwayLineStep({
       )}
     </View>
   );
+
+  /** Associate the rendered result with the exact catalogue entry used for section selection. */
+  function renderRailwayMatch(line: Railway): ReactElement {
+    return (
+      <RailwayLineResult key={line.code} line={line} onPress={chooseRailway} />
+    );
+
+    /** Carry the chosen line into the next point-search step. */
+    function chooseRailway(): void {
+      onSelect(line);
+    }
+  }
 }

@@ -12,58 +12,75 @@ import {
 } from "./simulation-state";
 
 const position = { latitude: 1, longitude: 2, accuracy: null, heading: null };
-const cases: readonly [
-  SimulationState,
-  boolean,
-  boolean,
-  boolean,
-  boolean,
-  boolean,
-  boolean,
-][] = [
-  [{ status: "idle" }, false, true, false, false, false, false],
-  [{ status: "checking" }, false, false, false, false, true, false],
-  [{ status: "starting" }, false, false, true, false, true, false],
-  [{ status: "canceling" }, false, false, false, false, true, true],
-  [{ status: "running", position }, true, false, false, false, false, true],
-  [{ status: "stopping", position }, true, false, false, false, true, true],
-  [{ status: "stopping" }, false, false, false, false, true, true],
-  [
-    { status: "error", code: "FAILED", mayBeActive: false, origin: "start" },
-    false,
-    false,
-    false,
-    true,
-    false,
-    false,
-  ],
-  [
-    {
+const defaultFlags = {
+  started: false,
+  stopped: false,
+  starting: false,
+  error: false,
+  busy: false,
+  stopRequired: false,
+};
+
+interface ClassificationCase {
+  readonly state: SimulationState;
+  readonly expected: Readonly<Partial<typeof defaultFlags>>;
+}
+
+const cases: readonly ClassificationCase[] = [
+  { state: { status: "idle" }, expected: { stopped: true } },
+  { state: { status: "checking" }, expected: { busy: true } },
+  { state: { status: "starting" }, expected: { starting: true, busy: true } },
+  {
+    state: { status: "canceling" },
+    expected: { busy: true, stopRequired: true },
+  },
+  {
+    state: { status: "running", position },
+    expected: { started: true, stopRequired: true },
+  },
+  {
+    state: { status: "stopping", position },
+    expected: { started: true, busy: true, stopRequired: true },
+  },
+  {
+    state: { status: "stopping" },
+    expected: { busy: true, stopRequired: true },
+  },
+  {
+    state: {
+      status: "error",
+      code: "FAILED",
+      mayBeActive: false,
+      origin: "start",
+    },
+    expected: { error: true },
+  },
+  {
+    state: {
       status: "error",
       code: "CLEANUP_FAILED",
       mayBeActive: true,
       origin: "cleanup",
     },
-    false,
-    false,
-    false,
-    true,
-    false,
-    true,
-  ],
+    expected: { error: true, stopRequired: true },
+  },
 ];
 
 test.each(cases)(
-  "classifies simulation state %j",
-  (state, started, stopped, starting, error, busy, stopRequired) => {
-    expect([
-      isSimulationStarted(state),
-      isSimulationStopped(state),
-      isSimulationStarting(state),
-      isSimulationError(state),
-      isSimulationBusy(state),
-      isSimulationStopRequired(state),
-    ]).toEqual([started, stopped, starting, error, busy, stopRequired]);
+  "classifies simulation state $state",
+  /** Check that each lifecycle state enables the intended control and cleanup flags. */
+  function classifiesSimulationState({
+    state,
+    expected,
+  }: ClassificationCase): void {
+    expect({
+      started: isSimulationStarted(state),
+      stopped: isSimulationStopped(state),
+      starting: isSimulationStarting(state),
+      error: isSimulationError(state),
+      busy: isSimulationBusy(state),
+      stopRequired: isSimulationStopRequired(state),
+    }).toEqual({ ...defaultFlags, ...expected });
     if (isSimulationStarted(state)) expect(state.position).toEqual(position);
     expect(isSimulationRunning(state)).toBe(state.status === "running");
     expect(isSimulationCanceling(state)).toBe(state.status === "canceling");
@@ -86,8 +103,21 @@ test.each([
   { origin: "start", mayBeActive: true },
   { origin: "cleanup", mayBeActive: false },
   { origin: "reconciliation", mayBeActive: false },
-] as const)("keeps %j errors until explicitly handled", (error) => {
-  expect(
-    isSimulationDismissibleError({ status: "error", code: "FAILED", ...error }),
-  ).toBe(false);
-});
+] as const)(
+  "keeps %j errors until explicitly handled",
+  /** Automatic clearing must not erase a recovery action that remains relevant. */
+  function retainsErrorsRequiringExplicitAction(
+    error: Pick<
+      Extract<SimulationState, { readonly status: "error" }>,
+      "origin" | "mayBeActive"
+    >,
+  ): void {
+    expect(
+      isSimulationDismissibleError({
+        status: "error",
+        code: "FAILED",
+        ...error,
+      }),
+    ).toBe(false);
+  },
+);

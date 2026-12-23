@@ -35,10 +35,26 @@ internal sealed interface NativeStopResult : NativeStartResult
 internal data object NativeStoppedSnapshot : NativeStopResult
 internal data class NativeStartingSnapshot(val target: MockCoordinates) : NativeSnapshot
 internal data class NativeRunningSnapshot(val position: MockCoordinates) : NativeStartResult
+/** Describe whether a failed execution still has a provider claim to clean up. */
+internal enum class NativeProviderOwnership {
+  RELEASED,
+  RETAINED;
+
+  companion object {
+    /** Preserve any persisted or active claim reported by the provider registry. */
+    fun fromProviders(providers: Set<String>): NativeProviderOwnership =
+      if (providers.isEmpty()) RELEASED else RETAINED
+  }
+}
+
+/** Keep the execution failure separate from the obligation to release owned providers. */
 internal data class NativeErrorSnapshot(
   val code: NativeErrorCode,
-  val ownsProviders: Boolean,
-) : NativeStopResult
+  val providerOwnership: NativeProviderOwnership,
+) : NativeStopResult {
+  val ownsProviders: Boolean
+    get() = providerOwnership == NativeProviderOwnership.RETAINED
+}
 
 internal fun NativeReadiness.toBridge(): Map<String, Any> = when (this) {
   NativeReadiness.Ready -> mapOf("ready" to true)

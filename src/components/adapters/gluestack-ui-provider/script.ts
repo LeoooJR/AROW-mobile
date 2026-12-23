@@ -1,15 +1,16 @@
 import type { GluestackColorMode } from "./types";
 
-export function applyColorMode(mode: GluestackColorMode) {
+/** Set the root theme before the page renders with the wrong color scheme. */
+export function applyColorMode(mode: GluestackColorMode): void {
   const documentElement = document.documentElement;
 
   try {
-    const resolvedMode =
-      mode === "system"
-        ? window.matchMedia("(prefers-color-scheme: dark)").matches
-          ? "dark"
-          : "light"
-        : mode;
+    let resolvedMode = mode;
+    if (mode === "system") {
+      resolvedMode = window.matchMedia("(prefers-color-scheme: dark)").matches
+        ? "dark"
+        : "light";
+    }
 
     documentElement.classList.remove(
       resolvedMode === "light" ? "dark" : "light",

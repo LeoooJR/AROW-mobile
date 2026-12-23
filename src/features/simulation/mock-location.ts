@@ -12,6 +12,7 @@ export interface MockLocationExecutor {
   stop(): Promise<NativeStopResult>;
 }
 
+/** Defer loading the native mock-location bridge until an Android caller needs it. */
 export async function getMockLocationExecutor(): Promise<MockLocationExecutor> {
   if (process.env.EXPO_OS !== "android") {
     throw new Error("UNSUPPORTED_PLATFORM");

@@ -38,72 +38,63 @@ export interface RailwayReferenceProviderProps {
   readonly onError?: (error: Error) => void;
 }
 
+/** Keep railway queries tied to the SQLite connection that owns the bundled snapshot. */
 function RailwayReferenceDataProvider({
   children,
 }: RailwayReferenceProviderProps): ReactElement {
   const database = useSQLiteContext();
-  const [searchState, setSearchState] = useState<RailwaySearchState>({
-    status: "idle",
-  });
-  const catalogLoadStarted = useRef(false);
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
-  const loadRailways = useCallback((): void => {
-    if (catalogLoadStarted.current) {
-      return;
-    }
-    catalogLoadStarted.current = true;
-    setSearchState({ status: "loading" });
-    void loadSearchableRailways(database).then(
-      (railways) => {
-        if (mounted.current) {
-          setSearchState({
-            railways: sortRailwaysByName(railways),
-            status: "ready",
-          });
-        }
-      },
-      () => {
-        if (mounted.current) {
-          setSearchState({ status: "error" });
-        }
-      },
-    );
-  }, [database]);
+  const { searchState, loadRailways } = useSearchableRailwayCatalog(database);
   const findMilestone = useCallback(
-    (input: MilestoneId): Promise<Milestone | undefined> =>
-      findMilestoneInDatabase(database, input),
+    /** Keep exact milestone lookups attached to the provider's open database. */
+    function queryMilestone(
+      input: MilestoneId,
+    ): Promise<Milestone | undefined> {
+      return findMilestoneInDatabase(database, input);
+    },
     [database],
   );
   const findRailwayMilestoneBounds = useCallback(
-    (section: RailwaySectionId) => findBoundsInDatabase(database, section),
+    /** Read actual recorded boundaries for the selected section. */
+    function querySectionBounds(
+      section: RailwaySectionId,
+    ): ReturnType<RailwayReferenceModel["findRailwayMilestoneBounds"]> {
+      return findBoundsInDatabase(database, section);
+    },
     [database],
   );
   const findMilestoneNeighbours = useCallback(
-    (id: MilestoneId) => findNeighboursInDatabase(database, id),
+    /** Find navigation targets around the selected exact milestone. */
+    function queryMilestoneNeighbours(
+      id: MilestoneId,
+    ): ReturnType<RailwayReferenceModel["findMilestoneNeighbours"]> {
+      return findNeighboursInDatabase(database, id);
+    },
     [database],
   );
   const findVisibleMilestones = useCallback(
-    (bounds: MapViewport["bounds"], interval: MilestoneDisplayInterval) =>
-      findVisibleInDatabase(
+    /** Translate the renderer's display interval to the bundled database's visibility class. */
+    function queryViewportMilestones(
+      bounds: MapViewport["bounds"],
+      interval: MilestoneDisplayInterval,
+    ): Promise<readonly Milestone[]> {
+      return findVisibleInDatabase(
         database,
         bounds,
         MILESTONE_DISPLAY_CLASSES[interval],
-      ),
+      );
+    },
     [database],
   );
   const value = useMemo<RailwayReferenceModel>(
-    () => ({
-      findVisibleMilestones,
-      findMilestoneNeighbours,
-      findRailwayMilestoneBounds,
-      milestoneSearch: { findMilestone, loadRailways, state: searchState },
-    }),
+    /** Keep the context stable while the active database and catalogue state are unchanged. */
+    function buildReferenceModel(): RailwayReferenceModel {
+      return {
+        findVisibleMilestones,
+        findMilestoneNeighbours,
+        findRailwayMilestoneBounds,
+        milestoneSearch: { findMilestone, loadRailways, state: searchState },
+      };
+    },
     [
       findMilestoneNeighbours,
       findMilestone,
@@ -121,15 +112,80 @@ function RailwayReferenceDataProvider({
   );
 }
 
+interface SearchableRailwayCatalog {
+  readonly searchState: RailwaySearchState;
+  readonly loadRailways: () => void;
+}
+
+/** Load the catalogue on demand so the initial map can query milestones independently. */
+function useSearchableRailwayCatalog(
+  database: ReturnType<typeof useSQLiteContext>,
+): SearchableRailwayCatalog {
+  const [searchState, setSearchState] = useState<RailwaySearchState>({
+    status: "idle",
+  });
+  const catalogLoadStarted = useRef(false);
+  const mounted = useRef(true);
+  useEffect(
+    /** Keep catalogue completion from publishing to a provider that has been removed. */
+    function trackCatalogLifetime(): () => void {
+      mounted.current = true;
+      return stopPublishingCatalog;
+
+      /** Retire pending catalogue results when the provider unmounts. */
+      function stopPublishingCatalog(): void {
+        mounted.current = false;
+      }
+    },
+    [],
+  );
+  const loadRailways = useCallback(
+    /** Start one catalogue query, even if the user reopens search before it completes. */
+    function loadCatalogOnce(): void {
+      if (catalogLoadStarted.current) return;
+      catalogLoadStarted.current = true;
+      setSearchState({ status: "loading" });
+      void loadSearchableRailways(database).then(
+        publishCatalog,
+        reportCatalogUnavailable,
+      );
+
+      /** Give search a stable name order independent of the database's row order. */
+      function publishCatalog(
+        railways: Awaited<ReturnType<typeof loadSearchableRailways>>,
+      ): void {
+        if (mounted.current) {
+          setSearchState({
+            railways: sortRailwaysByName(railways),
+            status: "ready",
+          });
+        }
+      }
+
+      /** Expose a failed catalogue load as an error rather than an empty search result. */
+      function reportCatalogUnavailable(): void {
+        if (mounted.current) setSearchState({ status: "error" });
+      }
+    },
+    [database],
+  );
+  return { searchState, loadRailways };
+}
+
+/** Supply railway reference capabilities independently of the route that consumes them. */
 export default function RailwayReferenceProvider({
   children,
   onError,
 }: RailwayReferenceProviderProps): ReactElement {
-  // SQLiteProvider reports initialization errors during render. Defer the
-  // notification so it does not update the root while a child renders.
   const reportError = useCallback(
-    (error: Error) => {
-      queueMicrotask(() => onError?.(error));
+    /** Let SQLite finish rendering before its error updates the root startup state. */
+    function deferDatabaseError(error: Error): void {
+      queueMicrotask(reportDatabaseError);
+
+      /** Forward the original initialization failure after the current render. */
+      function reportDatabaseError(): void {
+        onError?.(error);
+      }
     },
     [onError],
   );

@@ -25,12 +25,24 @@ jest.mock("@gluestack-ui/core/toast/creator", () => {
   };
 });
 
-describe("GluestackUIProvider", () => {
-  afterEach(() => {
-    jest.restoreAllMocks();
-  });
+describe("GluestackUIProvider", registerGluestackUIProviderTests);
 
-  test("uses the system color scheme by default and renders providers", async () => {
+/** Exercise theme ownership through the native provider boundary. */
+function registerGluestackUIProviderTests(): void {
+  afterEach(restorePlatformSpies);
+
+  /** Leave the native color scheme available to later fixtures. */
+  function restorePlatformSpies(): void {
+    jest.restoreAllMocks();
+  }
+
+  test(
+    "uses the system color scheme by default and renders providers",
+    usesSystemColorSchemeByDefaultAndRendersProviders,
+  );
+
+  /** Uses the system color scheme by default and renders providers. */
+  async function usesSystemColorSchemeByDefaultAndRendersProviders(): Promise<void> {
     const setColorScheme = jest
       .spyOn(Appearance, "setColorScheme")
       .mockImplementation();
@@ -48,9 +60,15 @@ describe("GluestackUIProvider", () => {
     expect(screen.getByTestId("overlay-provider").parent).toHaveStyle({
       opacity: 0.5,
     });
-  });
+  }
 
-  test("applies and updates an explicit color scheme", async () => {
+  test(
+    "applies and updates an explicit color scheme",
+    appliesAndUpdatesExplicitColorScheme,
+  );
+
+  /** Applies and updates an explicit color scheme. */
+  async function appliesAndUpdatesExplicitColorScheme(): Promise<void> {
     const setColorScheme = jest
       .spyOn(Appearance, "setColorScheme")
       .mockImplementation();
@@ -69,5 +87,5 @@ describe("GluestackUIProvider", () => {
     );
 
     expect(setColorScheme).toHaveBeenLastCalledWith("light");
-  });
-});
+  }
+}

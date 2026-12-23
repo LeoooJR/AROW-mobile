@@ -23,11 +23,20 @@ jest.mock("react-native", () => {
   });
 });
 
-afterEach(() => {
-  jest.mocked(useColorScheme).mockReturnValue("light");
-});
+afterEach(restoreLightStartupTheme);
 
-test("dark startup keeps the app icon across splash, failure, and retry", async () => {
+/** Return to the baseline theme after checking the dark startup artwork. */
+function restoreLightStartupTheme(): void {
+  jest.mocked(useColorScheme).mockReturnValue("light");
+}
+
+test(
+  "dark startup keeps the app icon across splash, failure, and retry",
+  darkStartupKeepsAppIconAcrossSplashFailureAndRetry,
+);
+
+/** Dark startup keeps the app icon across splash, failure, and retry. */
+async function darkStartupKeepsAppIconAcrossSplashFailureAndRetry(): Promise<void> {
   jest.mocked(useColorScheme).mockReturnValue("dark");
   const callbacks = { onLayout: jest.fn(), onRetry: jest.fn() };
   const view = await render(
@@ -42,9 +51,15 @@ test("dark startup keeps the app icon across splash, failure, and retry", async 
   expect(screen.getByRole("status")).toHaveTextContent(
     "Chargement de la carte…",
   );
-});
+}
 
-test("announces the failure and exposes an accessible retry action", async () => {
+test(
+  "announces the failure and exposes an accessible retry action",
+  announcesFailureAndExposesAccessibleRetryAction,
+);
+
+/** Announces the failure and exposes an accessible retry action. */
+async function announcesFailureAndExposesAccessibleRetryAction(): Promise<void> {
   const onRetry = jest.fn();
   const onLayout = jest.fn();
   await render(<StartupScreen failed onLayout={onLayout} onRetry={onRetry} />);
@@ -60,9 +75,15 @@ test("announces the failure and exposes an accessible retry action", async () =>
     .setup()
     .press(screen.getByRole("button", { name: "Réessayer" }));
   expect(onRetry).toHaveBeenCalledTimes(1);
-});
+}
 
-test("retry loading removes the failure and preserves artwork readiness", async () => {
+test(
+  "retry loading removes the failure and preserves artwork readiness",
+  retryLoadingRemovesFailureAndPreservesArtworkReadiness,
+);
+
+/** Retry loading removes the failure and preserves artwork readiness. */
+async function retryLoadingRemovesFailureAndPreservesArtworkReadiness(): Promise<void> {
   const onArtworkReady = jest.fn();
   const view = await render(
     <StartupScreen failed onLayout={jest.fn()} onRetry={jest.fn()} />,
@@ -84,9 +105,15 @@ test("retry loading removes the failure and preserves artwork readiness", async 
     nativeEvent: {},
   });
   expect(onArtworkReady).toHaveBeenCalledTimes(1);
-});
+}
 
-test("initial artwork-only loading hides progress and retry", async () => {
+test(
+  "initial artwork-only loading hides progress and retry",
+  initialArtworkOnlyLoadingHidesProgressAndRetry,
+);
+
+/** Initial artwork-only loading hides progress and retry. */
+async function initialArtworkOnlyLoadingHidesProgressAndRetry(): Promise<void> {
   await render(
     <StartupScreen
       failed={false}
@@ -98,9 +125,15 @@ test("initial artwork-only loading hides progress and retry", async () => {
   expect(screen.queryByRole("status")).not.toBeOnTheScreen();
   expect(screen.queryByRole("alert")).not.toBeOnTheScreen();
   expect(screen.queryByRole("button")).not.toBeOnTheScreen();
-});
+}
 
-test("loading has no premature error or retry action", async () => {
+test(
+  "loading has no premature error or retry action",
+  loadingHasNoPrematureErrorOrRetryAction,
+);
+
+/** Loading has no premature error or retry action. */
+async function loadingHasNoPrematureErrorOrRetryAction(): Promise<void> {
   const onArtworkReady = jest.fn();
   await render(
     <StartupScreen
@@ -119,4 +152,4 @@ test("loading has no premature error or retry action", async () => {
     nativeEvent: {},
   });
   expect(onArtworkReady).toHaveBeenCalledTimes(1);
-});
+}

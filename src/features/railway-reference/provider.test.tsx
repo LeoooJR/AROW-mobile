@@ -31,14 +31,6 @@ type DatabaseMock = Pick<SQLiteDatabase, "getAllAsync" | "getFirstAsync">;
 const asDatabase = (database: DatabaseMock): SQLiteDatabase =>
   database as SQLiteDatabase;
 
-function deferred<Value>() {
-  let resolve!: (value: Value) => void;
-  const promise = new Promise<Value>((promiseResolve) => {
-    resolve = promiseResolve;
-  });
-  return { promise, resolve };
-}
-
 const MILESTONE_RECORD = {
   code_ligne: "893000",
   label: "509+000",
@@ -65,8 +57,17 @@ const SECTION_RECORD = {
   type_ligne: "Ligne",
 };
 
-describe("RailwayReferenceProvider", () => {
-  test("retrieves visible points through the provider without loading the catalogue", async () => {
+describe("RailwayReferenceProvider", registerRailwayReferenceProviderTests);
+
+/** Check that consumers can use the bundled railway provider and its lookup lifecycle. */
+function registerRailwayReferenceProviderTests(): void {
+  test(
+    "retrieves visible points through the provider without loading the catalogue",
+    retrievesVisiblePointsThroughProviderWithoutLoadingCatalogue,
+  );
+
+  /** Retrieves visible points through the provider without loading the catalogue. */
+  async function retrievesVisiblePointsThroughProviderWithoutLoadingCatalogue(): Promise<void> {
     const getAllAsync = jest.fn().mockResolvedValue([MILESTONE_RECORD]);
     useSQLiteContextMock.mockReturnValue(
       asDatabase({ getAllAsync, getFirstAsync: jest.fn() }),
@@ -92,8 +93,14 @@ describe("RailwayReferenceProvider", () => {
     expect(view.result.current.milestoneSearch.state).toEqual({
       status: "idle",
     });
-  });
-  test("imports the versioned asset without overwriting it on each mount", async () => {
+  }
+  test(
+    "imports the versioned asset without overwriting it on each mount",
+    importsVersionedAssetWithoutOverwritingItOnEachMount,
+  );
+
+  /** Imports the versioned asset without overwriting it on each mount. */
+  async function importsVersionedAssetWithoutOverwritingItOnEachMount(): Promise<void> {
     useSQLiteContextMock.mockReturnValue(
       asDatabase({ getAllAsync: jest.fn(), getFirstAsync: jest.fn() }),
     );
@@ -106,8 +113,14 @@ describe("RailwayReferenceProvider", () => {
       jest.mocked(SQLiteProvider).mock.lastCall?.[0].assetSource
         ?.forceOverwrite,
     ).toBeUndefined();
-  });
-  test("forwards database initialization failure outside the render phase", async () => {
+  }
+  test(
+    "forwards database initialization failure outside the render phase",
+    forwardsDatabaseInitializationFailureOutsideRenderPhase,
+  );
+
+  /** Forwards database initialization failure outside the render phase. */
+  async function forwardsDatabaseInitializationFailureOutsideRenderPhase(): Promise<void> {
     const error = new Error("database failed");
     const onError = jest.fn();
     const provider = jest.mocked(SQLiteProvider);
@@ -127,8 +140,14 @@ describe("RailwayReferenceProvider", () => {
     } finally {
       if (original) provider.mockImplementation(original);
     }
-  });
-  test("does not load the searchable catalog while mounting", async () => {
+  }
+  test(
+    "does not load the searchable catalog while mounting",
+    doesNotLoadSearchableCatalogWhileMounting,
+  );
+
+  /** Does not load the searchable catalog while mounting. */
+  async function doesNotLoadSearchableCatalogWhileMounting(): Promise<void> {
     const getAllAsync = jest.fn();
     useSQLiteContextMock.mockReturnValue(
       asDatabase({ getAllAsync, getFirstAsync: jest.fn() }),
@@ -141,10 +160,16 @@ describe("RailwayReferenceProvider", () => {
       status: "idle",
     });
     expect(getAllAsync).not.toHaveBeenCalled();
-  });
+  }
 
-  test("loads the searchable catalog once and caches it", async () => {
-    const rows = deferred<unknown[]>();
+  test(
+    "loads the searchable catalog once and caches it",
+    loadsSearchableCatalogOnceAndCachesIt,
+  );
+
+  /** Loads the searchable catalog once and caches it. */
+  async function loadsSearchableCatalogOnceAndCachesIt(): Promise<void> {
+    const rows = Promise.withResolvers<unknown[]>();
     const getAllAsync = jest.fn().mockReturnValue(rows.promise);
     useSQLiteContextMock.mockReturnValue(
       asDatabase({ getAllAsync, getFirstAsync: jest.fn() }),
@@ -153,27 +178,27 @@ describe("RailwayReferenceProvider", () => {
       wrapper: RailwayReferenceProvider,
     });
 
-    await act(async () => {
-      view.result.current.milestoneSearch.loadRailways();
-    });
+    await act(view.result.current.milestoneSearch.loadRailways);
     expect(view.result.current.milestoneSearch.state).toEqual({
       status: "loading",
     });
-    await act(async () => {
-      view.result.current.milestoneSearch.loadRailways();
-    });
+    await act(view.result.current.milestoneSearch.loadRailways);
     expect(getAllAsync).toHaveBeenCalledTimes(1);
     rows.resolve([SECTION_RECORD]);
     await waitFor(() =>
       expect(view.result.current.milestoneSearch.state.status).toBe("ready"),
     );
-    await act(async () => {
-      view.result.current.milestoneSearch.loadRailways();
-    });
+    await act(view.result.current.milestoneSearch.loadRailways);
     expect(getAllAsync).toHaveBeenCalledTimes(1);
-  });
+  }
 
-  test("preserves catalog errors without retrying", async () => {
+  test(
+    "preserves catalog errors without retrying",
+    preservesCatalogErrorsWithoutRetrying,
+  );
+
+  /** Preserves catalog errors without retrying. */
+  async function preservesCatalogErrorsWithoutRetrying(): Promise<void> {
     const getAllAsync = jest.fn().mockRejectedValue(new Error("unavailable"));
     useSQLiteContextMock.mockReturnValue(
       asDatabase({ getAllAsync, getFirstAsync: jest.fn() }),
@@ -182,21 +207,23 @@ describe("RailwayReferenceProvider", () => {
       wrapper: RailwayReferenceProvider,
     });
 
-    await act(async () => {
-      view.result.current.milestoneSearch.loadRailways();
-    });
+    await act(view.result.current.milestoneSearch.loadRailways);
     await waitFor(() =>
       expect(view.result.current.milestoneSearch.state).toEqual({
         status: "error",
       }),
     );
-    await act(async () => {
-      view.result.current.milestoneSearch.loadRailways();
-    });
+    await act(view.result.current.milestoneSearch.loadRailways);
     expect(getAllAsync).toHaveBeenCalledTimes(1);
-  });
+  }
 
-  test("finds an exact milestone before loading the catalog", async () => {
+  test(
+    "finds an exact milestone before loading the catalog",
+    findsExactMilestoneBeforeLoadingCatalog,
+  );
+
+  /** Finds an exact milestone before loading the catalog. */
+  async function findsExactMilestoneBeforeLoadingCatalog(): Promise<void> {
     const getAllAsync = jest.fn();
     const getFirstAsync = jest.fn().mockResolvedValue(MILESTONE_RECORD);
     useSQLiteContextMock.mockReturnValue(
@@ -218,11 +245,14 @@ describe("RailwayReferenceProvider", () => {
       509_000,
     );
     expect(getAllAsync).not.toHaveBeenCalled();
-  });
+  }
 
-  test("rejects use outside its provider", async () => {
-    await expect(renderHook(() => useRailwayReference())).rejects.toThrow(
+  test("rejects use outside its provider", rejectsUseOutsideItsProvider);
+
+  /** Rejects use outside its provider. */
+  async function rejectsUseOutsideItsProvider(): Promise<void> {
+    await expect(renderHook(useRailwayReference)).rejects.toThrow(
       "useRailwayReference must be used within RailwayReferenceProvider",
     );
-  });
-});
+  }
+}

@@ -1,14 +1,10 @@
+import { waitForMockCalls } from "@/tests/wait-for-mock-calls";
+import { advanceReactTimers } from "@/tests/advance-react-timers";
 import { RailwaySectionId } from "@arow/contract/domain/railway-section-id";
 import { MilestoneId } from "@arow/contract/domain/milestone-id";
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { type ReactElement } from "react";
-import { AppState, Pressable, Text } from "react-native";
+import { AppState, type AppStateStatus, Pressable, Text } from "react-native";
 
 import { Milestone } from "@arow/contract/domain/milestone";
 import { getMockLocationExecutor } from "@/features/simulation/mock-location";
@@ -17,13 +13,31 @@ import { prepareSimulationNotifications } from "@/features/simulation/simulation
 import SimulationProvider from "@/features/simulation/simulation-provider";
 import { useSimulation } from "@/features/use-simulation";
 
-jest.mock("@/features/simulation/simulation-notifications", () => ({
-  prepareSimulationNotifications: jest.fn(),
-}));
+jest.mock(
+  "@/features/simulation/simulation-notifications",
+  /** Exercise notification readiness independently of the Android prompt. */
+  function mockSimulationNotifications(): Pick<
+    typeof import("@/features/simulation/simulation-notifications"),
+    "prepareSimulationNotifications"
+  > {
+    return {
+      prepareSimulationNotifications: jest.fn(),
+    };
+  },
+);
 
-jest.mock("@/features/simulation/mock-location", () => ({
-  getMockLocationExecutor: jest.fn(),
-}));
+jest.mock(
+  "@/features/simulation/mock-location",
+  /** Allow each simulation case to control the native executor response. */
+  function mockSimulationExecutor(): Pick<
+    typeof import("@/features/simulation/mock-location"),
+    "getMockLocationExecutor"
+  > {
+    return {
+      getMockLocationExecutor: jest.fn(),
+    };
+  },
+);
 
 const milestone = new Milestone({
   id: new MilestoneId(new RailwaySectionId("893000", 1), 509_000),
@@ -42,6 +56,7 @@ const executor = {
   stop: jest.fn(),
 };
 
+/** Observe simulator state and drive start/stop through rendered controls. */
 function Consumer(): ReactElement {
   const { notificationWarningId, start, state, stop } = useSimulation();
   return (
@@ -54,7 +69,7 @@ function Consumer(): ReactElement {
       <Pressable
         accessibilityLabel="Start simulation"
         accessibilityRole="button"
-        onPress={() => start(milestone)}
+        onPress={startAtFixtureMilestone}
       >
         <Text>Start</Text>
       </Pressable>
@@ -67,16 +82,54 @@ function Consumer(): ReactElement {
       </Pressable>
     </>
   );
+
+  /** Start this consumer at the point used by the native executor fixture. */
+  function startAtFixtureMilestone(): void {
+    start(milestone);
+  }
 }
 
-function application(showConsumer: boolean): ReactElement {
+/** Deliver the foreground event the native subscription registered for this provider. */
+async function resumeSimulationProvider(
+  onAppStateChange: (state: AppStateStatus) => void,
+): Promise<void> {
+  await act(notifyForeground);
+
+  /** Flush the provider's reconciliation work within React's effect boundary. */
+  function notifyForeground(): void {
+    onAppStateChange("active");
+  }
+}
+
+/** Allow settled executor promises to publish their pending React updates. */
+async function flushProviderUpdates(): Promise<void> {
+  await act(waitForExecutorMicrotask);
+
+  /** Yield within act so assertions observe state after executor completion. */
+  function waitForExecutorMicrotask(): Promise<void> {
+    return Promise.resolve();
+  }
+}
+
+/** Keep the same provider mounted while the test changes consumer visibility. */
+function simulationProviderFixture({
+  showConsumer,
+}: {
+  readonly showConsumer: boolean;
+}): ReactElement {
   return (
     <SimulationProvider>{showConsumer && <Consumer />}</SimulationProvider>
   );
 }
 
-describe("SimulationProvider", () => {
-  beforeEach(() => {
+describe("SimulationProvider", registerSimulationProviderTests);
+
+/** Keep ownership, native reconciliation, and warnings consistent across React lifecycle changes. */
+function registerSimulationProviderTests(): void {
+  beforeEach(prepareAndroidSimulationExecutor);
+
+  /** Keep simulator ownership tests isolated from earlier platform and executor state. */
+  function prepareAndroidSimulationExecutor(): void {
     process.env.EXPO_OS = "android";
     jest.clearAllMocks();
     jest.spyOn(AppState, "addEventListener").mockReturnValue({
@@ -90,11 +143,17 @@ describe("SimulationProvider", () => {
     executor.getSnapshot.mockResolvedValue({ status: "stopped" });
     executor.start.mockResolvedValue(runningSnapshot);
     executor.stop.mockResolvedValue({ status: "stopped" });
-  });
+  }
 
-  test.each([true, false])(
-    "a background start warns only when notification visibility is false (%s)",
-    async (visible) => {
+  test.each([{ visible: true }, { visible: false }])(
+    "a background start warns only when notification visibility is false ($visible)",
+
+    /** Keep hidden simulation feedback dependent on the observed Android notification visibility. */
+    async function warnsForHiddenBackgroundSimulation({
+      visible,
+    }: {
+      readonly visible: boolean;
+    }): Promise<void> {
       const previousState = AppState.currentState;
       const actual = jest.requireActual<
         typeof import("./simulation-notifications")
@@ -111,10 +170,10 @@ describe("SimulationProvider", () => {
       });
       try {
         AppState.currentState = "active";
-        const view = await render(application(true));
-        await waitFor(() =>
-          expect(executor.getSnapshot).toHaveBeenCalledTimes(1),
+        const view = await render(
+          simulationProviderFixture({ showConsumer: true }),
         );
+        await waitForMockCalls(executor.getSnapshot, 1);
         executor.getSnapshot.mockResolvedValue(runningSnapshot);
         await fireEvent.press(
           screen.getByRole("button", { name: "Start simulation" }),
@@ -124,10 +183,8 @@ describe("SimulationProvider", () => {
         AppState.currentState = "active";
         const onAppStateChange = jest.mocked(AppState.addEventListener).mock
           .calls[0][1];
-        await act(async () => onAppStateChange("active"));
-        await waitFor(() =>
-          expect(executor.getSnapshot).toHaveBeenCalledTimes(2),
-        );
+        await resumeSimulationProvider(onAppStateChange);
+        await waitForMockCalls(executor.getSnapshot, 2);
         expect(screen.getByTestId("notification-warning-id")).toHaveTextContent(
           visible ? "0" : "1",
         );
@@ -139,23 +196,28 @@ describe("SimulationProvider", () => {
     },
   );
 
-  test("keeps one start operation when the screen remounts during native start", async () => {
-    let completeStart!: (result: typeof runningSnapshot) => void;
-    executor.start.mockReturnValue(
-      new Promise((resolve) => {
-        completeStart = resolve;
-      }),
+  test(
+    "keeps one start operation when the screen remounts during native start",
+    keepsOneStartOperationWhenScreenRemountsDuringNativeStart,
+  );
+
+  /** Keeps one start operation when the screen remounts during native start. */
+  async function keepsOneStartOperationWhenScreenRemountsDuringNativeStart(): Promise<void> {
+    const { promise: pendingStart, resolve: completeStart } =
+      Promise.withResolvers<typeof runningSnapshot>();
+    executor.start.mockReturnValue(pendingStart);
+    const view = await render(
+      simulationProviderFixture({ showConsumer: true }),
     );
-    const view = await render(application(true));
     await fireEvent.press(
       screen.getByRole("button", { name: "Start simulation" }),
     );
     expect(await screen.findByText("starting")).toBeOnTheScreen();
 
-    await view.rerender(application(false));
+    await view.rerender(simulationProviderFixture({ showConsumer: false }));
     completeStart(runningSnapshot);
-    await waitFor(() => expect(executor.start).toHaveBeenCalledTimes(1));
-    await view.rerender(application(true));
+    await waitForMockCalls(executor.start, 1);
+    await view.rerender(simulationProviderFixture({ showConsumer: true }));
     expect(await screen.findByText("running")).toBeOnTheScreen();
 
     await fireEvent.press(
@@ -168,16 +230,21 @@ describe("SimulationProvider", () => {
     );
     expect(await screen.findByText("idle")).toBeOnTheScreen();
     expect(executor.stop).toHaveBeenCalledTimes(1);
-  });
+  }
 
-  test("finishes cleanup after the screen closes and exposes idle on remount", async () => {
-    let completeStop!: (result: { status: "stopped" }) => void;
-    executor.stop.mockReturnValue(
-      new Promise((resolve) => {
-        completeStop = resolve;
-      }),
+  test(
+    "finishes cleanup after the screen closes and exposes idle on remount",
+    finishesCleanupAfterScreenClosesAndExposesIdleOnRemount,
+  );
+
+  /** Finishes cleanup after the screen closes and exposes idle on remount. */
+  async function finishesCleanupAfterScreenClosesAndExposesIdleOnRemount(): Promise<void> {
+    const { promise: pendingStop, resolve: completeStop } =
+      Promise.withResolvers<{ status: "stopped" }>();
+    executor.stop.mockReturnValue(pendingStop);
+    const view = await render(
+      simulationProviderFixture({ showConsumer: true }),
     );
-    const view = await render(application(true));
     await fireEvent.press(
       screen.getByRole("button", { name: "Start simulation" }),
     );
@@ -187,18 +254,26 @@ describe("SimulationProvider", () => {
     );
     expect(screen.getByText("stopping")).toBeOnTheScreen();
 
-    await view.rerender(application(false));
+    await view.rerender(simulationProviderFixture({ showConsumer: false }));
     completeStop({ status: "stopped" });
-    await view.rerender(application(true));
+    await view.rerender(simulationProviderFixture({ showConsumer: true }));
     expect(await screen.findByText("idle")).toBeOnTheScreen();
     expect(executor.stop).toHaveBeenCalledTimes(1);
-  });
+  }
 
-  test("owns one foreground listener and keeps reconciling without a screen", async () => {
+  test(
+    "owns one foreground listener and keeps reconciling without a screen",
+    ownsOneForegroundListenerAndKeepsReconcilingWithoutScreen,
+  );
+
+  /** Owns one foreground listener and keeps reconciling without a screen. */
+  async function ownsOneForegroundListenerAndKeepsReconcilingWithoutScreen(): Promise<void> {
     const addEventListener = jest.spyOn(AppState, "addEventListener");
     const setInterval = jest.spyOn(global, "setInterval");
-    const view = await render(application(true));
-    await waitFor(() => expect(executor.getSnapshot).toHaveBeenCalledTimes(1));
+    const view = await render(
+      simulationProviderFixture({ showConsumer: true }),
+    );
+    await waitForMockCalls(executor.getSnapshot, 1);
     expect(jest.mocked(prepareSimulationNotifications)).not.toHaveBeenCalled();
     await fireEvent.press(
       screen.getByRole("button", { name: "Start simulation" }),
@@ -206,11 +281,11 @@ describe("SimulationProvider", () => {
     expect(await screen.findByText("running")).toBeOnTheScreen();
     executor.getSnapshot.mockResolvedValue(runningSnapshot);
 
-    await view.rerender(application(false));
+    await view.rerender(simulationProviderFixture({ showConsumer: false }));
     expect(addEventListener).toHaveBeenCalledTimes(1);
     const onAppStateChange = addEventListener.mock.calls[0][1];
-    await act(async () => onAppStateChange("active"));
-    await waitFor(() => expect(executor.getSnapshot).toHaveBeenCalledTimes(2));
+    await resumeSimulationProvider(onAppStateChange);
+    await waitForMockCalls(executor.getSnapshot, 2);
     expect(screen.queryByText("idle")).toBeNull();
 
     const poll = setInterval.mock.calls.find(([, delay]) => delay === 2_000);
@@ -224,7 +299,7 @@ describe("SimulationProvider", () => {
       1,
     );
 
-    await view.rerender(application(true));
+    await view.rerender(simulationProviderFixture({ showConsumer: true }));
     expect(screen.getByText("running")).toBeOnTheScreen();
     expect(addEventListener).toHaveBeenCalledTimes(1);
     const remove = jest.spyOn(addEventListener.mock.results[0].value, "remove");
@@ -233,11 +308,19 @@ describe("SimulationProvider", () => {
     expect(executor.stop).not.toHaveBeenCalled();
     addEventListener.mockRestore();
     setInterval.mockRestore();
-  });
+  }
 
-  test("expires an inactive failed start after five seconds across screen remounts", async () => {
-    const view = await render(application(true));
-    await waitFor(() => expect(executor.getSnapshot).toHaveBeenCalledTimes(1));
+  test(
+    "expires an inactive failed start after five seconds across screen remounts",
+    expiresInactiveFailedStartAfterFiveSecondsAcrossScreenRemounts,
+  );
+
+  /** Expires an inactive failed start after five seconds across screen remounts. */
+  async function expiresInactiveFailedStartAfterFiveSecondsAcrossScreenRemounts(): Promise<void> {
+    const view = await render(
+      simulationProviderFixture({ showConsumer: true }),
+    );
+    await waitForMockCalls(executor.getSnapshot, 1);
     executor.checkReadiness.mockResolvedValue({
       code: "MOCK_PROVIDER_NOT_SELECTED",
       ready: false,
@@ -247,18 +330,18 @@ describe("SimulationProvider", () => {
       await fireEvent.press(
         screen.getByRole("button", { name: "Start simulation" }),
       );
-      await act(async () => Promise.resolve());
+      await flushProviderUpdates();
       expect(screen.getByText("error")).toBeOnTheScreen();
-      await view.rerender(application(false));
-      await act(async () => jest.advanceTimersByTime(4_999));
-      await view.rerender(application(true));
+      await view.rerender(simulationProviderFixture({ showConsumer: false }));
+      await advanceReactTimers(4_999);
+      await view.rerender(simulationProviderFixture({ showConsumer: true }));
       expect(screen.getByText("error")).toBeOnTheScreen();
-      await act(async () => jest.advanceTimersByTime(1));
+      await advanceReactTimers(1);
       expect(screen.getByText("idle")).toBeOnTheScreen();
     } finally {
       jest.useRealTimers();
     }
-  });
+  }
 
   test.each([
     { code: "LOCATION_SERVICES_DISABLED", ownsProviders: false },
@@ -266,31 +349,39 @@ describe("SimulationProvider", () => {
     { code: "MOCK_PROVIDER_NOT_SELECTED", ownsProviders: true },
   ])(
     "keeps $code visible across remount and foreground return (ownership $ownsProviders)",
-    async ({ code, ownsProviders }) => {
-      const view = await render(application(true));
-      await waitFor(() =>
-        expect(executor.getSnapshot).toHaveBeenCalledTimes(1),
+
+    /** An unresolved native interruption must remain visible after the consumer returns. */
+    async function retainsInterruptionThroughProviderRemount({
+      code,
+      ownsProviders,
+    }: {
+      readonly code: string;
+      readonly ownsProviders: boolean;
+    }): Promise<void> {
+      const view = await render(
+        simulationProviderFixture({ showConsumer: true }),
       );
+      await waitForMockCalls(executor.getSnapshot, 1);
       jest.useFakeTimers();
       try {
         await fireEvent.press(
           screen.getByRole("button", { name: "Start simulation" }),
         );
-        await act(async () => Promise.resolve());
+        await flushProviderUpdates();
         expect(screen.getByText("running")).toBeOnTheScreen();
         executor.getSnapshot.mockResolvedValue({
           status: "error",
           code,
           ownsProviders,
         });
-        await act(async () => jest.advanceTimersByTime(2_000));
+        await advanceReactTimers(2_000);
         expect(screen.getByText("error")).toBeOnTheScreen();
-        await view.rerender(application(false));
-        await act(async () => jest.advanceTimersByTime(6_000));
-        await view.rerender(application(true));
+        await view.rerender(simulationProviderFixture({ showConsumer: false }));
+        await advanceReactTimers(6_000);
+        await view.rerender(simulationProviderFixture({ showConsumer: true }));
         const onAppStateChange = jest.mocked(AppState.addEventListener).mock
           .calls[0][1];
-        await act(async () => onAppStateChange("active"));
+        await resumeSimulationProvider(onAppStateChange);
         expect(screen.getByText("error")).toBeOnTheScreen();
         expect(screen.getByTestId("simulation-error-code")).toHaveTextContent(
           code,
@@ -303,9 +394,17 @@ describe("SimulationProvider", () => {
     },
   );
 
-  test("cancels the old timeout on retry and never expires cleanup errors", async () => {
-    const view = await render(application(true));
-    await waitFor(() => expect(executor.getSnapshot).toHaveBeenCalledTimes(1));
+  test(
+    "cancels the old timeout on retry and never expires cleanup errors",
+    cancelsOldTimeoutOnRetryAndNeverExpiresCleanupErrors,
+  );
+
+  /** Cancels the old timeout on retry and never expires cleanup errors. */
+  async function cancelsOldTimeoutOnRetryAndNeverExpiresCleanupErrors(): Promise<void> {
+    const view = await render(
+      simulationProviderFixture({ showConsumer: true }),
+    );
+    await waitForMockCalls(executor.getSnapshot, 1);
     executor.checkReadiness.mockResolvedValueOnce({
       code: "MOCK_PROVIDER_NOT_SELECTED",
       ready: false,
@@ -315,16 +414,16 @@ describe("SimulationProvider", () => {
       await fireEvent.press(
         screen.getByRole("button", { name: "Start simulation" }),
       );
-      await act(async () => Promise.resolve());
+      await flushProviderUpdates();
       expect(screen.getByText("error")).toBeOnTheScreen();
-      await act(async () => jest.advanceTimersByTime(1_000));
+      await advanceReactTimers(1_000);
       await fireEvent.press(
         screen.getByRole("button", { name: "Start simulation" }),
       );
-      await act(async () => Promise.resolve());
+      await flushProviderUpdates();
       expect(screen.getByText("running")).toBeOnTheScreen();
       executor.getSnapshot.mockResolvedValue(runningSnapshot);
-      await act(async () => jest.advanceTimersByTime(4_000));
+      await advanceReactTimers(4_000);
       expect(screen.getByText("running")).toBeOnTheScreen();
 
       executor.stop.mockResolvedValue({
@@ -335,19 +434,27 @@ describe("SimulationProvider", () => {
       await fireEvent.press(
         screen.getByRole("button", { name: "Stop simulation" }),
       );
-      await act(async () => Promise.resolve());
+      await flushProviderUpdates();
       expect(screen.getByText("error")).toBeOnTheScreen();
-      await act(async () => jest.advanceTimersByTime(5_000));
+      await advanceReactTimers(5_000);
       expect(screen.getByText("error")).toBeOnTheScreen();
     } finally {
       jest.useRealTimers();
       await view.unmount();
     }
-  });
+  }
 
-  test("does not expire an active-provider start error", async () => {
-    const view = await render(application(true));
-    await waitFor(() => expect(executor.getSnapshot).toHaveBeenCalledTimes(1));
+  test(
+    "does not expire an active-provider start error",
+    doesNotExpireActiveProviderStartError,
+  );
+
+  /** Does not expire an active-provider start error. */
+  async function doesNotExpireActiveProviderStartError(): Promise<void> {
+    const view = await render(
+      simulationProviderFixture({ showConsumer: true }),
+    );
+    await waitForMockCalls(executor.getSnapshot, 1);
     executor.start.mockResolvedValue({
       code: "APPLY_FAILED",
       ownsProviders: true,
@@ -358,19 +465,27 @@ describe("SimulationProvider", () => {
       await fireEvent.press(
         screen.getByRole("button", { name: "Start simulation" }),
       );
-      await act(async () => Promise.resolve());
+      await flushProviderUpdates();
       expect(screen.getByText("error")).toBeOnTheScreen();
-      await act(async () => jest.advanceTimersByTime(5_000));
+      await advanceReactTimers(5_000);
       expect(screen.getByText("error")).toBeOnTheScreen();
     } finally {
       jest.useRealTimers();
       await view.unmount();
     }
-  });
+  }
 
-  test("clears a pending error timeout when the provider unmounts", async () => {
-    const view = await render(application(true));
-    await waitFor(() => expect(executor.getSnapshot).toHaveBeenCalledTimes(1));
+  test(
+    "clears a pending error timeout when the provider unmounts",
+    clearsPendingErrorTimeoutWhenProviderUnmounts,
+  );
+
+  /** Clears a pending error timeout when the provider unmounts. */
+  async function clearsPendingErrorTimeoutWhenProviderUnmounts(): Promise<void> {
+    const view = await render(
+      simulationProviderFixture({ showConsumer: true }),
+    );
+    await waitForMockCalls(executor.getSnapshot, 1);
     executor.checkReadiness.mockResolvedValue({
       code: "MOCK_PROVIDER_NOT_SELECTED",
       ready: false,
@@ -386,5 +501,5 @@ describe("SimulationProvider", () => {
     } finally {
       clearTimeout.mockRestore();
     }
-  });
-});
+  }
+}

@@ -24,43 +24,53 @@ const milestone = new Milestone({
 
 test.each(["light", "dark"] as const)(
   "%s action selects the displayed point and exposes focus feedback",
-  async (theme) => {
-    jest.mocked(useColorScheme).mockReturnValue(theme);
-    const usePoint = jest.fn(),
-      close = jest.fn(),
-      user = userEvent.setup();
-    await render(
-      <MilestoneDetailsCard
-        feature={milestone}
-        onClose={close}
-        onUsePoint={usePoint}
-        usePointDisabled={false}
-      />,
-    );
-    const button = screen.getByRole("button", { name: "Utiliser ce point" });
-    expect(button).toHaveProp(
-      "accessibilityHint",
-      "Sélectionne ce repère pour préparer la simulation.",
-    );
-    expect(screen.getByText("Utiliser ce point")).toHaveStyle({
-      color: theme === "dark" ? "#0A0A0A" : "#FFFFFF",
-    });
-    await fireEvent(button, "focus");
-    expect(button).toHaveStyle({
-      outlineWidth: 3,
-      outlineOffset: 2,
-      outlineColor: theme === "dark" ? "#FFFFFF" : "#0A0A0A",
-    });
-    await fireEvent(button, "blur");
-    expect(button).toHaveStyle({ outlineWidth: 0 });
-    await user.press(button);
-    expect(usePoint).toHaveBeenCalledWith(milestone);
-    expect(close).not.toHaveBeenCalled();
-    expect(screen.getByText("PK 509+000")).toBeOnTheScreen();
-  },
+  selectsDisplayedMilestoneExplicitly,
 );
 
-test("unavailable preparation hides the action, independently of neighbour loading and failures", async () => {
+/** Selecting a map feature must not prepare a target until the operator uses the action. */ async function selectsDisplayedMilestoneExplicitly(
+  theme: "light" | "dark",
+): Promise<void> {
+  jest.mocked(useColorScheme).mockReturnValue(theme);
+  const usePoint = jest.fn(),
+    close = jest.fn(),
+    user = userEvent.setup();
+  await render(
+    <MilestoneDetailsCard
+      feature={milestone}
+      onClose={close}
+      onUsePoint={usePoint}
+      usePointDisabled={false}
+    />,
+  );
+  const button = screen.getByRole("button", { name: "Utiliser ce point" });
+  expect(button).toHaveProp(
+    "accessibilityHint",
+    "Sélectionne ce repère pour préparer la simulation.",
+  );
+  expect(screen.getByText("Utiliser ce point")).toHaveStyle({
+    color: theme === "dark" ? "#0A0A0A" : "#FFFFFF",
+  });
+  await fireEvent(button, "focus");
+  expect(button).toHaveStyle({
+    outlineWidth: 3,
+    outlineOffset: 2,
+    outlineColor: theme === "dark" ? "#FFFFFF" : "#0A0A0A",
+  });
+  await fireEvent(button, "blur");
+  expect(button).toHaveStyle({ outlineWidth: 0 });
+  await user.press(button);
+  expect(usePoint).toHaveBeenCalledWith(milestone);
+  expect(close).not.toHaveBeenCalled();
+  expect(screen.getByText("PK 509+000")).toBeOnTheScreen();
+}
+
+test(
+  "unavailable preparation hides the action, independently of neighbour loading and failures",
+  unavailablePreparationHidesActionIndependentlyOfNeighbourLoadingAndFailures,
+);
+
+/** Unavailable preparation hides the action, independently of neighbour loading and failures. */
+async function unavailablePreparationHidesActionIndependentlyOfNeighbourLoadingAndFailures(): Promise<void> {
   const usePoint = jest.fn(),
     user = userEvent.setup();
   const view = await render(
@@ -98,11 +108,15 @@ test("unavailable preparation hides the action, independently of neighbour loadi
   );
   await user.press(screen.getByRole("button", { name: "Utiliser ce point" }));
   expect(usePoint.mock.calls).toEqual([[milestone], [milestone]]);
-});
+}
 
 test.each(["light", "dark"] as const)(
   "%s prepared and running cards hide the redundant action in both card sizes",
-  async (theme) => {
+
+  /** Avoid duplicating the target action while the simulation bar is already available. */
+  async function hidesPointActionForPreparedAndRunningCards(
+    theme: "light" | "dark",
+  ): Promise<void> {
     jest.mocked(useColorScheme).mockReturnValue(theme);
     const user = userEvent.setup();
     const props = {

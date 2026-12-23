@@ -5,6 +5,7 @@ import type { IconProps } from "@/components/primitives/icons/icon-props";
 
 export type LayersIconProps = IconProps;
 
+/** Use the same glyph wherever railway layer visibility is controlled. */
 export default function LayersIcon({ color }: LayersIconProps): ReactElement {
   return (
     <Svg height={22} viewBox="0 0 24 24" width={22}>

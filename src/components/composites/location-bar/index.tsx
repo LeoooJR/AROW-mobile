@@ -26,6 +26,7 @@ export interface LocationBarProps {
   readonly state: RealLocationState | MockedLocationState;
 }
 
+/** Keep positioning and simulation controls available together beneath the map. */
 export default function LocationBar({
   onLayout,
   onAction,

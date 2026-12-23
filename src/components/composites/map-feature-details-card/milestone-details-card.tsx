@@ -1,3 +1,4 @@
+import type { ReactElement } from "react";
 import { View } from "react-native";
 import type { Milestone } from "@arow/contract/domain/milestone";
 import Divider from "@/components/primitives/divider";
@@ -19,6 +20,7 @@ export interface MilestoneDetailsCardProps extends MilestoneNavigationProps {
   readonly showSimulationAction?: boolean;
 }
 
+/** Present a recorded milestone and the actions available from that selection. */
 export default function MilestoneDetailsCard({
   feature,
   neighbours,
@@ -30,7 +32,7 @@ export default function MilestoneDetailsCard({
   usePointDisabled,
   showSimulationAction = false,
   ...props
-}: MilestoneDetailsCardProps) {
+}: MilestoneDetailsCardProps): ReactElement {
   return (
     <MapFeatureDetailsFrame
       {...props}
@@ -50,7 +52,7 @@ export default function MilestoneDetailsCard({
             <View className="mt-[12px] border-t border-border-subtle pt-[12px] dark:border-[#4D4D4D]">
               <MilestoneUsePointButton
                 disabled={false}
-                onPress={() => onUsePoint(feature)}
+                onPress={prepareSelection}
               />
             </View>
           ) : null}
@@ -71,4 +73,9 @@ export default function MilestoneDetailsCard({
       </View>
     </MapFeatureDetailsFrame>
   );
+
+  /** Prepare the currently selected map milestone when the operator explicitly chooses it. */
+  function prepareSelection(): void {
+    onUsePoint(feature);
+  }
 }

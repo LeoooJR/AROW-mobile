@@ -19,6 +19,7 @@ const attribution = [
   'Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
 ].join(" · ");
 
+/** Build the basemap style that MapLibre consumes for one app color mode. */
 export function createMapStyle(
   name: string,
   palette: MapStylePalette,

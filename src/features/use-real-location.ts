@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AppState } from "react-native";
+import { AppState, type AppStateStatus } from "react-native";
 
 import { RealLocationController } from "@/features/real-location/real-location-controller";
 import { realLocationSource } from "@/features/real-location/real-location-source";
@@ -12,26 +12,41 @@ export interface UseRealLocationResult {
   readonly state: LocationState;
 }
 
+/** Tie the location controller to React subscription and platform lifecycle events. */
 export function useRealLocation(): UseRealLocationResult {
   const [controller] = useState(
-    () =>
-      new RealLocationController(
-        realLocationSource,
-        process.env.EXPO_OS !== "web",
-        AppState.currentState,
-      ),
+    /** Keep one location controller for the consumer's lifecycle. */
+    function createLocationController(): RealLocationController {
+      return new RealLocationController(realLocationSource, {
+        enabled: process.env.EXPO_OS !== "web",
+        initialAppState: AppState.currentState,
+      });
+    },
   );
   const [state, setState] = useState<LocationState>(controller.state);
-  useEffect(() => {
-    const unsubscribe = controller.subscribe(setState);
-    const subscription = AppState.addEventListener("change", (next) =>
-      controller.onAppStateChange(next),
-    );
-    return () => {
-      subscription.remove();
-      unsubscribe();
-    };
-  }, [controller]);
+  useEffect(
+    /** Register the location consumer and the platform events that suspend its watcher. */
+    function observeLocationController(): () => void {
+      const unsubscribe = controller.subscribe(setState);
+      const subscription = AppState.addEventListener(
+        "change",
+        updateForegroundState,
+      );
+      return stopObservingLocation;
+
+      /** Reconcile foreground state before the controller accepts further location updates. */
+      function updateForegroundState(next: AppStateStatus): void {
+        controller.onAppStateChange(next);
+      }
+
+      /** Tear down both subscriptions when the consumer unmounts. */
+      function stopObservingLocation(): void {
+        subscription.remove();
+        unsubscribe();
+      }
+    },
+    [controller],
+  );
   return {
     openSettings: controller.openSettings,
     requestAccess: controller.requestAccess,

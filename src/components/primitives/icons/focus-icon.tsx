@@ -5,6 +5,7 @@ import type { IconProps } from "@/components/primitives/icons/icon-props";
 
 export type FocusIconProps = IconProps;
 
+/** Identify the action that gives the map the entire view. */
 export default function FocusIcon({ color }: FocusIconProps): ReactElement {
   return (
     <Svg height={22} testID="focus-enter-icon" viewBox="0 0 24 24" width={22}>

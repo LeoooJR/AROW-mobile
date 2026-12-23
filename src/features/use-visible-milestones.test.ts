@@ -1,3 +1,4 @@
+import { advanceReactTimers } from "@/tests/advance-react-timers";
 import { act, renderHook } from "@testing-library/react-native";
 import { Milestone } from "@arow/contract/domain/milestone";
 import { MilestoneId } from "@arow/contract/domain/milestone-id";
@@ -19,7 +20,10 @@ const point = new Milestone({
   coordinates: { latitude: 45.5, longitude: 4.5 },
 });
 
-beforeEach(() => {
+beforeEach(prepareViewportLookupFixture);
+
+/** Make the viewport debounce deterministic while each railway lookup stays independent. */
+function prepareViewportLookupFixture(): void {
   jest.useFakeTimers();
   jest.mocked(useRailwayReference).mockReturnValue({
     findVisibleMilestones: find,
@@ -33,71 +37,112 @@ beforeEach(() => {
   });
   find.mockReset();
   find.mockResolvedValue([point]);
-});
-afterEach(() => jest.useRealTimers());
+}
+afterEach(restoreViewportTimers);
 
-test("normalizes wrapped bounds before calling the reference provider", async () => {
-  await renderHook(() =>
-    useVisibleMilestones({ bounds: [179, -1, 181, 1], zoom: 15 }, true),
-  );
-  await act(async () => jest.advanceTimersByTime(151));
+/** Keep fake viewport timers from affecting subsequent tests. */
+function restoreViewportTimers(): void {
+  jest.useRealTimers();
+}
+
+test(
+  "normalizes wrapped bounds before calling the reference provider",
+  normalizesWrappedBoundsBeforeCallingReferenceProvider,
+);
+
+/** Normalizes wrapped bounds before calling the reference provider. */
+async function normalizesWrappedBoundsBeforeCallingReferenceProvider(): Promise<void> {
+  await renderHook(useVisibleMilestones, {
+    initialProps: {
+      viewport: { bounds: [179, -1, 181, 1], zoom: 15 },
+      visible: true,
+    },
+  });
+  await advanceReactTimers(151);
   expect(find).toHaveBeenCalledWith([179, -1, -179, 1], 1);
-});
+}
 
-test("cancels a queued request when the hook unmounts", async () => {
-  const view = await renderHook(() => useVisibleMilestones(viewport, true));
+test(
+  "cancels a queued request when the hook unmounts",
+  cancelsQueuedRequestWhenHookUnmounts,
+);
+
+/** Cancels a queued request when the hook unmounts. */
+async function cancelsQueuedRequestWhenHookUnmounts(): Promise<void> {
+  const view = await renderHook(useVisibleMilestones, {
+    initialProps: { viewport, visible: true },
+  });
   await view.unmount();
-  await act(async () => jest.advanceTimersByTime(151));
+  await advanceReactTimers(151);
   expect(find).not.toHaveBeenCalled();
-});
+}
 
-test("does not load the whole reference before a visible marker viewport exists", async () => {
-  const view = await renderHook(
-    ({ area, visible }: { area: MapViewport | undefined; visible: boolean }) =>
-      useVisibleMilestones(area, visible),
-    { initialProps: { area: undefined, visible: true } },
-  );
-  await act(async () => jest.advanceTimersByTime(200));
+test(
+  "does not load the whole reference before a visible marker viewport exists",
+  doesNotLoadWholeReferenceBeforeVisibleMarkerViewportExists,
+);
+
+/** Does not load the whole reference before a visible marker viewport exists. */
+async function doesNotLoadWholeReferenceBeforeVisibleMarkerViewportExists(): Promise<void> {
+  const view = await renderHook(useVisibleMilestones, {
+    initialProps: { viewport: undefined, visible: true },
+  });
+  await advanceReactTimers(200);
   expect(find).not.toHaveBeenCalled();
-  await view.rerender({ area: { ...viewport, zoom: 9 }, visible: true });
-  await act(async () => jest.advanceTimersByTime(200));
+  await view.rerender({ viewport: { ...viewport, zoom: 9 }, visible: true });
+  await advanceReactTimers(200);
   expect(find).not.toHaveBeenCalled();
-  await view.rerender({ area: viewport, visible: true });
-  await act(async () => jest.advanceTimersByTime(151));
+  await view.rerender({ viewport, visible: true });
+  await advanceReactTimers(151);
   expect(view.result.current).toEqual([point]);
   expect(find).toHaveBeenCalledWith(viewport.bounds, 100);
-  await view.rerender({ area: viewport, visible: false });
+  await view.rerender({ viewport, visible: false });
   expect(view.result.current).toEqual([]);
-});
+}
 
-test("debounces camera changes and ignores late results for obsolete views", async () => {
-  let finish!: (rows: readonly Milestone[]) => void;
-  find.mockImplementationOnce(
-    () =>
-      new Promise((resolve) => {
-        finish = resolve;
-      }),
-  );
-  const view = await renderHook(
-    ({ area }: { area: MapViewport }) => useVisibleMilestones(area, true),
-    { initialProps: { area: viewport } },
-  );
-  await act(async () => jest.advanceTimersByTime(151));
-  await view.rerender({ area: { bounds: [5, 45, 6, 46], zoom: 14 } });
-  await view.rerender({ area: { bounds: [6, 45, 7, 46], zoom: 14 } });
+test(
+  "debounces camera changes and ignores late results for obsolete views",
+  debouncesCameraChangesAndIgnoresLateResultsForObsoleteViews,
+);
+
+/** Debounces camera changes and ignores late results for obsolete views. */
+async function debouncesCameraChangesAndIgnoresLateResultsForObsoleteViews(): Promise<void> {
+  const { promise: pendingMilestones, resolve: finish } =
+    Promise.withResolvers<readonly Milestone[]>();
+  find.mockReturnValueOnce(pendingMilestones);
+  const view = await renderHook(useVisibleMilestones, {
+    initialProps: { viewport, visible: true },
+  });
+  await advanceReactTimers(151);
+  await view.rerender({
+    viewport: { bounds: [5, 45, 6, 46], zoom: 14 },
+    visible: true,
+  });
+  await view.rerender({
+    viewport: { bounds: [6, 45, 7, 46], zoom: 14 },
+    visible: true,
+  });
   find.mockResolvedValueOnce([]);
-  await act(async () => jest.advanceTimersByTime(151));
+  await advanceReactTimers(151);
   expect(find).toHaveBeenCalledTimes(2);
   await act(async () => finish([point]));
   expect(view.result.current).toEqual([]);
-});
+}
 
-test("a failed request clears stale points without failing basemap startup", async () => {
+test(
+  "a failed request clears stale points without failing basemap startup",
+  aFailedRequestClearsStalePointsWithoutFailingBasemapStartup,
+);
+
+/** A failed request clears stale points without failing basemap startup. */
+async function aFailedRequestClearsStalePointsWithoutFailingBasemapStartup(): Promise<void> {
   const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
   try {
     find.mockRejectedValueOnce(new Error("unavailable"));
-    const view = await renderHook(() => useVisibleMilestones(viewport, true));
-    await act(async () => jest.advanceTimersByTime(151));
+    const view = await renderHook(useVisibleMilestones, {
+      initialProps: { viewport, visible: true },
+    });
+    await advanceReactTimers(151);
     expect(view.result.current).toEqual([]);
     expect(warn).toHaveBeenCalledWith(
       "Unable to load visible railway points",
@@ -106,22 +151,22 @@ test("a failed request clears stale points without failing basemap startup", asy
   } finally {
     warn.mockRestore();
   }
-});
+}
 
-test("changes SQL precision at zoom thresholds and ignores a pending finer result", async () => {
-  let finish!: (rows: readonly Milestone[]) => void;
-  find.mockImplementationOnce(
-    () =>
-      new Promise((resolve) => {
-        finish = resolve;
-      }),
-  );
-  const view = await renderHook(
-    ({ zoom }: { zoom: number }) =>
-      useVisibleMilestones({ ...viewport, zoom }, true),
-    { initialProps: { zoom: 15 } },
-  );
-  await act(async () => jest.advanceTimersByTime(151));
+test(
+  "changes SQL precision at zoom thresholds and ignores a pending finer result",
+  changesSQLPrecisionAtZoomThresholdsAndIgnoresPendingFinerResult,
+);
+
+/** Changes SQL precision at zoom thresholds and ignores a pending finer result. */
+async function changesSQLPrecisionAtZoomThresholdsAndIgnoresPendingFinerResult(): Promise<void> {
+  const { promise: pendingMilestones, resolve: finish } =
+    Promise.withResolvers<readonly Milestone[]>();
+  find.mockReturnValueOnce(pendingMilestones);
+  const view = await renderHook(useVisibleMilestones, {
+    initialProps: { viewport: { ...viewport, zoom: 15 }, visible: true },
+  });
+  await advanceReactTimers(151);
   expect(find).toHaveBeenLastCalledWith(viewport.bounds, 1);
   for (const [zoom, interval] of [
     [14, 100],
@@ -129,14 +174,17 @@ test("changes SQL precision at zoom thresholds and ignores a pending finer resul
     [10, 1000],
   ]) {
     find.mockResolvedValueOnce([]);
-    await view.rerender({ zoom });
-    await act(async () => jest.advanceTimersByTime(151));
+    await view.rerender({ viewport: { ...viewport, zoom }, visible: true });
+    await advanceReactTimers(151);
     expect(find).toHaveBeenLastCalledWith(viewport.bounds, interval);
   }
   await act(async () => finish([point]));
   expect(view.result.current).toEqual([]);
-  await view.rerender({ zoom: 9.999 });
-  await act(async () => jest.advanceTimersByTime(151));
+  await view.rerender({
+    viewport: { ...viewport, zoom: 9.999 },
+    visible: true,
+  });
+  await advanceReactTimers(151);
   expect(find).toHaveBeenCalledTimes(4);
   expect(view.result.current).toEqual([]);
-});
+}

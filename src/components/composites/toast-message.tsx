@@ -1,6 +1,8 @@
-import { type KeyboardEvent, useState } from "react";
+import type { KeyboardEvent, ReactElement } from "react";
+import { useControlFocus } from "@/hooks/ui/use-control-focus";
 import {
   Platform,
+  type PressableStateCallbackType,
   useColorScheme,
   useWindowDimensions,
   View,
@@ -25,6 +27,9 @@ export interface ToastMessageProps {
   readonly testID?: string;
 }
 
+const MAX_TOAST_WIDTH = 412;
+const TOAST_HORIZONTAL_CLEARANCE = 32;
+
 const labels = {
   info: "Information",
   success: "Succès",
@@ -32,28 +37,19 @@ const labels = {
   error: "Erreur",
 } as const;
 
+/** Show labelled feedback with dismissal and optional recovery affordances. */
 export default function ToastMessage({
   severity,
   message,
   onDismiss,
   testID,
-}: ToastMessageProps) {
+}: ToastMessageProps): ReactElement {
   const dark = useColorScheme() === "dark";
   const { width } = useWindowDimensions();
   const foreground = dark ? "#0A0A0A" : "#FFFFFF";
-  const [focused, setFocused] = useState(false);
+  const { focused, onFocus, onBlur } = useControlFocus();
   const keyboardProps =
-    Platform.OS === "web"
-      ? {
-          onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
-            if (event.key === "Escape") {
-              event.preventDefault();
-              event.stopPropagation();
-              onDismiss();
-            }
-          },
-        }
-      : {};
+    Platform.OS === "web" ? { onKeyDown: dismissOnEscape } : {};
 
   return (
     <Toast
@@ -61,7 +57,10 @@ export default function ToastMessage({
       action={severity}
       style={{
         alignSelf: "center",
-        width: Math.min(412, Math.max(0, width - 32)),
+        width: Math.min(
+          MAX_TOAST_WIDTH,
+          Math.max(0, width - TOAST_HORIZONTAL_CLEARANCE),
+        ),
       }}
       testID={testID}
     >
@@ -86,32 +85,48 @@ export default function ToastMessage({
         <Button
           accessibilityLabel="Fermer le message"
           className="-my-[8px] -mr-[8px] h-[48px] w-[48px] shrink-0 rounded-[8px] bg-transparent active:bg-transparent"
-          onBlur={() => setFocused(false)}
-          onFocus={() => setFocused(true)}
+          onBlur={onBlur}
+          onFocus={onFocus}
           onPress={onDismiss}
           role="button"
         >
-          {({ pressed }) => (
-            <>
-              {pressed ? (
-                <View
-                  pointerEvents="none"
-                  className="absolute inset-0 rounded-[8px] bg-white/[0.12] dark:bg-black/[0.12]"
-                />
-              ) : null}
-              {focused ? (
-                <View
-                  pointerEvents="none"
-                  className="absolute -inset-[4px] rounded-[12px] border-2 border-white dark:border-[#0A0A0A]"
-                />
-              ) : null}
-              <View aria-hidden>
-                <ToastIcon kind="close" color={foreground} />
-              </View>
-            </>
-          )}
+          {renderDismissFeedback}
         </Button>
       </View>
     </Toast>
   );
+
+  /** Let the toast handle Escape locally without triggering other overlays. */
+  function dismissOnEscape(event: KeyboardEvent<HTMLElement>): void {
+    if (event.key !== "Escape") return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    onDismiss();
+  }
+
+  /** Expose the press and keyboard focus feedback on the toast dismiss control. */
+  function renderDismissFeedback({
+    pressed,
+  }: PressableStateCallbackType): ReactElement {
+    return (
+      <>
+        {pressed ? (
+          <View
+            pointerEvents="none"
+            className="absolute inset-0 rounded-[8px] bg-white/[0.12] dark:bg-black/[0.12]"
+          />
+        ) : null}
+        {focused ? (
+          <View
+            pointerEvents="none"
+            className="absolute -inset-[4px] rounded-[12px] border-2 border-white dark:border-[#0A0A0A]"
+          />
+        ) : null}
+        <View aria-hidden>
+          <ToastIcon kind="close" color={foreground} />
+        </View>
+      </>
+    );
+  }
 }

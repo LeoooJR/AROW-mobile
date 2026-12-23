@@ -11,6 +11,7 @@ interface MapLayersButtonProps {
   readonly onPress: () => void;
 }
 
+/** Give users access to layer visibility while indicating whether its sheet is open. */
 export default function MapLayersButton({
   buttonStyle,
   expanded,

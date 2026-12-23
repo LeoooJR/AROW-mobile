@@ -14,6 +14,7 @@ interface PointSearchFormProps {
   readonly searchState: RailwaySearchState;
 }
 
+/** Render only the search step reachable for the current line and section selection. */
 export default function PointSearchForm({
   compact,
   form,

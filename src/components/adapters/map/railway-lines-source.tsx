@@ -53,6 +53,7 @@ const SELECTED_LINE_WIDTH: LineWidth = [
   8,
 ];
 
+/** Associate selection styling and hit targets with the railway reference geometry. */
 export default function RailwayLinesSource({
   data,
   selectedSection,

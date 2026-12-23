@@ -59,8 +59,20 @@ const props = {
   resolution: { status: "incomplete" },
 } as const;
 
-describe("MilestoneSearchStep range hint", () => {
-  test("requests one transition per kilometer step", async () => {
+describe(
+  "MilestoneSearchStep range hint",
+  registerMilestoneSearchStepRangeHintTests,
+);
+
+/** Keep range hints and controls consistent with the chosen railway section. */
+function registerMilestoneSearchStepRangeHintTests(): void {
+  test(
+    "requests one transition per kilometer step",
+    requestsOneTransitionPerKilometerStep,
+  );
+
+  /** Requests one transition per kilometer step. */
+  async function requestsOneTransitionPerKilometerStep(): Promise<void> {
     const onKilometerStep = jest.fn();
     const user = userEvent.setup();
     await render(
@@ -80,76 +92,190 @@ describe("MilestoneSearchStep range hint", () => {
       screen.getByRole("button", { name: "Diminuer d’un kilomètre" }),
     );
     expect(onKilometerStep).toHaveBeenLastCalledWith(-1);
-  });
+  }
+
+  interface StepAvailabilityCase {
+    readonly kilometer: string;
+    readonly metric: string;
+    readonly decreaseDisabled: boolean;
+    readonly increaseDisabled: boolean;
+  }
 
   test.each([
-    ["499", "752", true, false],
-    ["500", "000", true, false],
-    ["500", "752", false, false],
-    ["510", "700", false, true],
-    ["510", "600", false, false],
-    ["511", "600", false, true],
-    ["", "", true, false],
-    ["", "000", true, true],
-    ["", "900", true, false],
-    ["509", "", true, true],
-    ["509", "07", true, true],
-    ["9999999999999999999999", "000", true, true],
-  ])(
-    "disables unavailable steps for PK %s+%s",
-    async (kilometer, metric, decreaseDisabled, increaseDisabled) => {
-      await render(
-        <MilestoneSearchStep
-          {...props}
-          kilometer={kilometer}
-          metric={metric}
-          selectedSection={railway.sections[0]}
-        />,
-      );
-      expect(
-        screen.getByRole("button", { name: "Diminuer d’un kilomètre" }),
-      ).toHaveProp("accessibilityState", { disabled: decreaseDisabled });
-      expect(
-        screen.getByRole("button", { name: "Augmenter d’un kilomètre" }),
-      ).toHaveProp("accessibilityState", { disabled: increaseDisabled });
+    {
+      kilometer: "499",
+      metric: "752",
+      decreaseDisabled: true,
+      increaseDisabled: false,
     },
+    {
+      kilometer: "500",
+      metric: "000",
+      decreaseDisabled: true,
+      increaseDisabled: false,
+    },
+    {
+      kilometer: "500",
+      metric: "752",
+      decreaseDisabled: false,
+      increaseDisabled: false,
+    },
+    {
+      kilometer: "510",
+      metric: "700",
+      decreaseDisabled: false,
+      increaseDisabled: true,
+    },
+    {
+      kilometer: "510",
+      metric: "600",
+      decreaseDisabled: false,
+      increaseDisabled: false,
+    },
+    {
+      kilometer: "511",
+      metric: "600",
+      decreaseDisabled: false,
+      increaseDisabled: true,
+    },
+    {
+      kilometer: "",
+      metric: "",
+      decreaseDisabled: true,
+      increaseDisabled: false,
+    },
+    {
+      kilometer: "",
+      metric: "000",
+      decreaseDisabled: true,
+      increaseDisabled: true,
+    },
+    {
+      kilometer: "",
+      metric: "900",
+      decreaseDisabled: true,
+      increaseDisabled: false,
+    },
+    {
+      kilometer: "509",
+      metric: "",
+      decreaseDisabled: true,
+      increaseDisabled: true,
+    },
+    {
+      kilometer: "509",
+      metric: "07",
+      decreaseDisabled: true,
+      increaseDisabled: true,
+    },
+    {
+      kilometer: "9999999999999999999999",
+      metric: "000",
+      decreaseDisabled: true,
+      increaseDisabled: true,
+    },
+  ] satisfies readonly StepAvailabilityCase[])(
+    "disables unavailable steps for PK $kilometer+$metric",
+    disablesStepsOutsideSelectedSection,
   );
+
+  /** Keep the decrement and increment controls aligned with the full kilometre and metric input. */
+  async function disablesStepsOutsideSelectedSection({
+    kilometer,
+    metric,
+    decreaseDisabled,
+    increaseDisabled,
+  }: StepAvailabilityCase): Promise<void> {
+    await render(
+      <MilestoneSearchStep
+        {...props}
+        kilometer={kilometer}
+        metric={metric}
+        selectedSection={railway.sections[0]}
+      />,
+    );
+    expect(
+      screen.getByRole("button", { name: "Diminuer d’un kilomètre" }),
+    ).toHaveProp("accessibilityState", { disabled: decreaseDisabled });
+    expect(
+      screen.getByRole("button", { name: "Augmenter d’un kilomètre" }),
+    ).toHaveProp("accessibilityState", { disabled: increaseDisabled });
+  }
+
+  interface KilometerStepCase {
+    readonly kilometer: string;
+    readonly metric: string;
+    readonly increase: boolean;
+    readonly expectedKilometer: string | undefined;
+  }
 
   test.each([
-    ["500", "000", false, undefined],
-    ["510", "700", true, undefined],
-    ["500", "752", false, "499"],
-    ["510", "600", true, "511"],
-  ] as const)(
-    "only applies steps whose full PK remains in range (%s+%s, increase %s)",
-    async (kilometer, metric, increase, expectedKilometer) => {
-      const onKilometerStep = jest.fn();
-      const user = userEvent.setup();
-      await render(
-        <MilestoneSearchStep
-          {...props}
-          kilometer={kilometer}
-          metric={metric}
-          onKilometerStep={onKilometerStep}
-          selectedSection={railway.sections[0]}
-        />,
-      );
-      await user.press(
-        screen.getByRole("button", {
-          name: increase
-            ? "Augmenter d’un kilomètre"
-            : "Diminuer d’un kilomètre",
-        }),
-      );
-      if (expectedKilometer === undefined) {
-        expect(onKilometerStep).not.toHaveBeenCalled();
-      } else {
-        expect(onKilometerStep).toHaveBeenCalledWith(increase ? 1 : -1);
-      }
+    {
+      kilometer: "500",
+      metric: "000",
+      increase: false,
+      expectedKilometer: undefined,
     },
+    {
+      kilometer: "510",
+      metric: "700",
+      increase: true,
+      expectedKilometer: undefined,
+    },
+    {
+      kilometer: "500",
+      metric: "752",
+      increase: false,
+      expectedKilometer: "499",
+    },
+    {
+      kilometer: "510",
+      metric: "600",
+      increase: true,
+      expectedKilometer: "511",
+    },
+  ] satisfies readonly KilometerStepCase[])(
+    "only applies steps whose full PK remains in range ($kilometer+$metric, increase $increase)",
+    appliesOnlyInRangeStep,
   );
 
-  test("prompts for a section before selection", async () => {
+  /** A requested kilometre change must preserve the metric offset and stay within the selected section. */
+  async function appliesOnlyInRangeStep({
+    kilometer,
+    metric,
+    increase,
+    expectedKilometer,
+  }: KilometerStepCase): Promise<void> {
+    const onKilometerStep = jest.fn();
+    const user = userEvent.setup();
+    await render(
+      <MilestoneSearchStep
+        {...props}
+        kilometer={kilometer}
+        metric={metric}
+        onKilometerStep={onKilometerStep}
+        selectedSection={railway.sections[0]}
+      />,
+    );
+    await user.press(
+      screen.getByRole("button", {
+        name: increase ? "Augmenter d’un kilomètre" : "Diminuer d’un kilomètre",
+      }),
+    );
+    if (expectedKilometer === undefined) {
+      expect(onKilometerStep).not.toHaveBeenCalled();
+    } else {
+      expect(onKilometerStep).toHaveBeenCalledWith(increase ? 1 : -1);
+    }
+  }
+
+  test(
+    "prompts for a section before selection",
+    promptsForSectionBeforeSelection,
+  );
+
+  /** Prompts for a section before selection. */
+  async function promptsForSectionBeforeSelection(): Promise<void> {
     await render(<MilestoneSearchStep {...props} />);
 
     expect(
@@ -164,9 +290,15 @@ describe("MilestoneSearchStep range hint", () => {
     expect(
       screen.getByRole("button", { name: "Diminuer d’un kilomètre" }),
     ).toBeDisabled();
-  });
+  }
 
-  test("starts empty inputs at the first recorded position", async () => {
+  test(
+    "starts empty inputs at the first recorded position",
+    startsEmptyInputsAtFirstRecordedPosition,
+  );
+
+  /** Starts empty inputs at the first recorded position. */
+  async function startsEmptyInputsAtFirstRecordedPosition(): Promise<void> {
     const onKilometerStep = jest.fn();
     const user = userEvent.setup();
     await render(
@@ -180,9 +312,15 @@ describe("MilestoneSearchStep range hint", () => {
       screen.getByRole("button", { name: "Augmenter d’un kilomètre" }),
     );
     expect(onKilometerStep).toHaveBeenCalledWith(1);
-  });
+  }
 
-  test("shows recorded bounds and announces updates politely", async () => {
+  test(
+    "shows recorded bounds and announces updates politely",
+    showsRecordedBoundsAndAnnouncesUpdatesPolitely,
+  );
+
+  /** Shows recorded bounds and announces updates politely. */
+  async function showsRecordedBoundsAndAnnouncesUpdatesPolitely(): Promise<void> {
     await render(
       <MilestoneSearchStep {...props} selectedSection={railway.sections[0]} />,
     );
@@ -190,9 +328,15 @@ describe("MilestoneSearchStep range hint", () => {
     expect(
       screen.getByText("Repères disponibles : 499+752 à 511+600."),
     ).toHaveProp("aria-live", "polite");
-  });
+  }
 
-  test("updates on section changes, preserves leading zeroes, and resets", async () => {
+  test(
+    "updates on section changes, preserves leading zeroes, and resets",
+    updatesOnSectionChangesPreservesLeadingZeroesAndResets,
+  );
+
+  /** Updates on section changes, preserves leading zeroes, and resets. */
+  async function updatesOnSectionChangesPreservesLeadingZeroesAndResets(): Promise<void> {
     const { rerender } = await render(
       <MilestoneSearchStep {...props} selectedSection={railway.sections[0]} />,
     );
@@ -214,9 +358,15 @@ describe("MilestoneSearchStep range hint", () => {
       ),
     ).toBeOnTheScreen();
     expect(screen.queryByText(/000\+005/)).not.toBeOnTheScreen();
-  });
+  }
 
-  test("shows recorded bounds even without geometry", async () => {
+  test(
+    "shows recorded bounds even without geometry",
+    showsRecordedBoundsEvenWithoutGeometry,
+  );
+
+  /** Shows recorded bounds even without geometry. */
+  async function showsRecordedBoundsEvenWithoutGeometry(): Promise<void> {
     await render(
       <MilestoneSearchStep {...props} selectedSection={railway.sections[2]} />,
     );
@@ -225,8 +375,11 @@ describe("MilestoneSearchStep range hint", () => {
       screen.getByText("Repères disponibles : 509+000 à 509+000."),
     ).toBeOnTheScreen();
     expect(screen.getByLabelText("Kilomètre")).toBeEnabled();
-  });
-  test("reports unavailable recorded bounds", async () => {
+  }
+  test("reports unavailable recorded bounds", reportsUnavailableRecordedBounds);
+
+  /** Reports unavailable recorded bounds. */
+  async function reportsUnavailableRecordedBounds(): Promise<void> {
     const empty = new Railway({
       code: "001000",
       name: "Empty",
@@ -244,5 +397,5 @@ describe("MilestoneSearchStep range hint", () => {
     expect(
       screen.getByRole("button", { name: "Diminuer d’un kilomètre" }),
     ).toBeDisabled();
-  });
-});
+  }
+}

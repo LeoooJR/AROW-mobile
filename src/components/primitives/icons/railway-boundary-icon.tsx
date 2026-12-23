@@ -1,13 +1,15 @@
+import type { ReactElement } from "react";
 import Svg, { Path } from "react-native-svg";
 
 export interface RailwayBoundaryIconProps {
   readonly last?: boolean;
   readonly color: string;
 }
+/** Distinguish the first and last recorded milestones when the section is selected. */
 export default function RailwayBoundaryIcon({
   last,
   color,
-}: RailwayBoundaryIconProps) {
+}: RailwayBoundaryIconProps): ReactElement {
   return (
     <Svg width={18} height={18} viewBox="0 0 24 24" aria-hidden>
       <Path

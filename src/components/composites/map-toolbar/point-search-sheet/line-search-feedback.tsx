@@ -10,6 +10,7 @@ interface LineSearchFeedbackProps {
   readonly searchState: RailwaySearchState;
 }
 
+/** Reflect pending or unavailable railway catalogues within the line selection step. */
 export default function LineSearchFeedback({
   hasResults,
   queryReady,

@@ -19,31 +19,44 @@ test.each([
   ["error", "Erreur", "alert", "assertive"],
 ] as const)(
   "%s exposes its severity and announcement without moving focus",
-  async (severity, label, role, liveRegion) => {
-    const onDismiss = jest.fn();
-    await render(
-      <ToastMessage
-        severity={severity}
-        message="Message suffisamment long pour revenir à la ligne sur un écran étroit."
-        onDismiss={onDismiss}
-      />,
-    );
-    expect(screen.getByRole(role)).toHaveProp(
-      "accessibilityLiveRegion",
-      liveRegion,
-    );
-    expect(screen.getByText(label)).toBeOnTheScreen();
-    expect(screen.getByText(/^Message suffisamment long/)).not.toHaveProp(
-      "numberOfLines",
-    );
-    const close = screen.getByRole("button", { name: "Fermer le message" });
-    expect(close).not.toHaveProp("autoFocus");
-    await userEvent.setup().press(close);
-    expect(onDismiss).toHaveBeenCalledTimes(1);
-  },
+  announcesToastWithoutStealingFocus,
 );
 
-test("Escape from inside a web toast dismisses it without escaping to the map", async () => {
+/** Feedback severity must be announced while focus remains on the operator's action. */ async function announcesToastWithoutStealingFocus(
+  severity: "error" | "success" | "info" | "warning",
+  label: "Information" | "Succès" | "Avertissement" | "Erreur",
+  role: "status" | "alert",
+  liveRegion: "polite" | "assertive",
+): Promise<void> {
+  const onDismiss = jest.fn();
+  await render(
+    <ToastMessage
+      severity={severity}
+      message="Message suffisamment long pour revenir à la ligne sur un écran étroit."
+      onDismiss={onDismiss}
+    />,
+  );
+  expect(screen.getByRole(role)).toHaveProp(
+    "accessibilityLiveRegion",
+    liveRegion,
+  );
+  expect(screen.getByText(label)).toBeOnTheScreen();
+  expect(screen.getByText(/^Message suffisamment long/)).not.toHaveProp(
+    "numberOfLines",
+  );
+  const close = screen.getByRole("button", { name: "Fermer le message" });
+  expect(close).not.toHaveProp("autoFocus");
+  await userEvent.setup().press(close);
+  expect(onDismiss).toHaveBeenCalledTimes(1);
+}
+
+test(
+  "Escape from inside a web toast dismisses it without escaping to the map",
+  escapeFromInsideWebToastDismissesItWithoutEscapingToMap,
+);
+
+/** Escape from inside a web toast dismisses it without escaping to the map. */
+async function escapeFromInsideWebToastDismissesItWithoutEscapingToMap(): Promise<void> {
   const previousPlatform = Platform.OS;
   Platform.OS = "web";
   try {
@@ -71,4 +84,4 @@ test("Escape from inside a web toast dismisses it without escaping to the map", 
   } finally {
     Platform.OS = previousPlatform;
   }
-});
+}

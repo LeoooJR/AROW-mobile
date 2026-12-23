@@ -1,5 +1,11 @@
 import { useAssets } from "expo-asset";
-import { use, useCallback, useEffect, useState } from "react";
+import {
+  type ReactElement,
+  use,
+  useCallback,
+  useEffect,
+  useState,
+} from "react";
 import { View, type LayoutChangeEvent } from "react-native";
 import type { Milestone } from "@arow/contract/domain/milestone";
 
@@ -21,30 +27,70 @@ import railwayLinesAsset from "@/statics/lignes-par-type.geojson";
 import { useVisibleMilestones } from "@/features/use-visible-milestones";
 import type { MapViewport } from "@/types/map-viewport";
 
-export default function Index() {
+const DETAILS_CARD_GAP = 16;
+const LOOKUP_TOAST_TOP_MARGIN = 80;
+const lookupFailures = {
+  boundary: {
+    id: "railway-boundary-error",
+    message: "Impossible de charger les repères de cette section.",
+  },
+  neighbour: {
+    id: "milestone-neighbour-error",
+    message: "Impossible de charger les repères voisins de ce point.",
+  },
+} as const;
+
+type LookupFailure = (typeof lookupFailures)[keyof typeof lookupFailures];
+
+/** Coordinate selected railway features, location controls, and the map camera in the main route. */
+export default function Index(): ReactElement {
   const [locationBarHeight, setLocationBarHeight] = useState<number>();
   const [viewport, setViewport] = useState<MapViewport>();
-  const onViewportChange = useCallback((next: MapViewport) => {
-    setViewport((current) =>
-      current !== undefined &&
-      current.zoom === next.zoom &&
-      current.bounds.every((value, index) => value === next.bounds[index])
-        ? current
-        : next,
-    );
-  }, []);
-  const onLocationBarLayout = useCallback((event: LayoutChangeEvent) => {
-    setLocationBarHeight(event.nativeEvent.layout.height);
-  }, []);
+  const onViewportChange = useCallback(
+    /** Keep equivalent renderer events from restarting the debounced railway lookup. */
+    function recordViewport(next: MapViewport): void {
+      setViewport(keepUnchangedViewport);
+
+      /** Retain the current snapshot while both zoom and bounds are unchanged. */
+      function keepUnchangedViewport(
+        current: MapViewport | undefined,
+      ): MapViewport {
+        const sameViewport =
+          current !== undefined &&
+          current.zoom === next.zoom &&
+          current.bounds.every(matchesBound);
+        return sameViewport ? current : next;
+      }
+
+      /** Compare matching axes in the ordered geographic bounds tuple. */
+      function matchesBound(value: number, index: number): boolean {
+        return value === next.bounds[index];
+      }
+    },
+    [],
+  );
+  const onLocationBarLayout = useCallback(
+    /** Keep feature details clear of the measured location controls. */
+    function measureLocationControls(event: LayoutChangeEvent): void {
+      setLocationBarHeight(event.nativeEvent.layout.height);
+    },
+    [],
+  );
   const detailsBottomOffset =
-    locationBarHeight === undefined ? undefined : locationBarHeight + 16;
+    locationBarHeight === undefined
+      ? undefined
+      : locationBarHeight + DETAILS_CARD_GAP;
   const [railwayAssets, assetError] = useAssets([railwayLinesAsset]);
   const startup = use(AppStartupContext);
   const onMapReady = useMapStartup(startup);
   const onFailure = startup?.onFailure;
-  useEffect(() => {
-    if (assetError !== undefined) onFailure?.();
-  }, [assetError, onFailure]);
+  useEffect(
+    /** Route missing railway geometry to the existing startup retry path. */
+    function reportMapAssetFailure(): void {
+      if (assetError !== undefined) onFailure?.();
+    },
+    [assetError, onFailure],
+  );
   const {
     milestoneSearch,
     findRailwayMilestoneBounds,
@@ -52,34 +98,48 @@ export default function Index() {
   } = useRailwayReference();
   const selection = useMapSelection();
   const { show, close } = useToast();
-  const reportBoundaryFailure = useCallback(() => {
-    show({
-      id: "railway-boundary-error",
-      placement: "top",
-      containerStyle: { marginTop: 80 },
-      render: () => (
-        <ToastMessage
-          severity="error"
-          message="Impossible de charger les repères de cette section."
-          onDismiss={() => close("railway-boundary-error")}
-        />
-      ),
-    });
-  }, [show, close]);
-  const reportNeighbourFailure = useCallback(() => {
-    show({
-      id: "milestone-neighbour-error",
-      placement: "top",
-      containerStyle: { marginTop: 80 },
-      render: () => (
-        <ToastMessage
-          severity="error"
-          message="Impossible de charger les repères voisins de ce point."
-          onDismiss={() => close("milestone-neighbour-error")}
-        />
-      ),
-    });
-  }, [show, close]);
+  const reportLookupFailure = useCallback(
+    /** Keep lookup feedback visible over the map while allowing each toast to be dismissed. */
+    function showLookupFailure({ id, message }: LookupFailure): void {
+      show({
+        id,
+        placement: "top",
+        containerStyle: { marginTop: LOOKUP_TOAST_TOP_MARGIN },
+        render: renderLookupFailure,
+      });
+
+      /** Keep the failed lookup's message and dismiss action on the same toast. */
+      function renderLookupFailure(): ReactElement {
+        return (
+          <ToastMessage
+            severity="error"
+            message={message}
+            onDismiss={dismissLookupFailure}
+          />
+        );
+      }
+
+      /** Dismiss this lookup's error without closing other feedback. */
+      function dismissLookupFailure(): void {
+        close(id);
+      }
+    },
+    [show, close],
+  );
+  const reportBoundaryFailure = useCallback(
+    /** Explain when the endpoints of the selected railway section are unavailable. */
+    function reportSectionBounds(): void {
+      reportLookupFailure(lookupFailures.boundary);
+    },
+    [reportLookupFailure],
+  );
+  const reportNeighbourFailure = useCallback(
+    /** Explain when the selected point has no navigable neighbour data. */
+    function reportPointNeighbours(): void {
+      reportLookupFailure(lookupFailures.neighbour);
+    },
+    [reportLookupFailure],
+  );
   const milestoneNavigation = useMilestoneNeighbours(
     !selection.mapFocused && selection.selectedFeature?.kind === "milestone"
       ? selection.selectedFeature
@@ -100,16 +160,17 @@ export default function Index() {
   const { canSelectSimulationTarget } = location;
   const { onMilestoneSelect } = selection;
   const onUsePoint = useCallback(
-    (milestone: Milestone) => {
+    /** Prepare a recorded point only when the simulator can accept another target. */
+    function prepareSelectedPoint(milestone: Milestone): void {
       if (canSelectSimulationTarget) onMilestoneSelect(milestone);
     },
     [canSelectSimulationTarget, onMilestoneSelect],
   );
   const railwayData = railwayAssets?.[0]?.localUri ?? railwayAssets?.[0]?.uri;
-  const milestoneData = useVisibleMilestones(
+  const milestoneData = useVisibleMilestones({
     viewport,
-    selection.layerVisibility.milestone,
-  );
+    visible: selection.layerVisibility.milestone,
+  });
   const showOverlays = process.env.EXPO_OS !== "web" && !selection.mapFocused;
 
   return (
@@ -141,27 +202,7 @@ export default function Index() {
           visibility={selection.layerVisibility}
         />
       ) : null}
-      {showOverlays && selection.selectedFeature !== undefined ? (
-        selection.selectedFeature.kind === "railway-section" ? (
-          <RailwayDetailsCard
-            bottomOffset={detailsBottomOffset}
-            feature={selection.selectedFeature}
-            onClose={selection.closeSelection}
-            showSimulationAction={location.showSimulationAction}
-            {...railwayBoundaries}
-          />
-        ) : (
-          <MilestoneDetailsCard
-            onUsePoint={onUsePoint}
-            usePointDisabled={!canSelectSimulationTarget}
-            {...milestoneNavigation}
-            bottomOffset={detailsBottomOffset}
-            feature={selection.selectedFeature}
-            onClose={selection.closeSelection}
-            showSimulationAction={location.showSimulationAction}
-          />
-        )
-      ) : null}
+      {renderSelectedFeatureDetails()}
       {showOverlays ? (
         <LocationBar
           onLayout={onLocationBarLayout}
@@ -175,4 +216,32 @@ export default function Index() {
       ) : null}
     </View>
   );
+
+  /** Keep selection details hidden in map-only mode and dispatch by railway feature type. */
+  function renderSelectedFeatureDetails(): ReactElement | null {
+    const feature = selection.selectedFeature;
+    if (!showOverlays || feature === undefined) return null;
+    if (feature.kind === "railway-section") {
+      return (
+        <RailwayDetailsCard
+          bottomOffset={detailsBottomOffset}
+          feature={feature}
+          onClose={selection.closeSelection}
+          showSimulationAction={location.showSimulationAction}
+          {...railwayBoundaries}
+        />
+      );
+    }
+    return (
+      <MilestoneDetailsCard
+        onUsePoint={onUsePoint}
+        usePointDisabled={!canSelectSimulationTarget}
+        {...milestoneNavigation}
+        bottomOffset={detailsBottomOffset}
+        feature={feature}
+        onClose={selection.closeSelection}
+        showSimulationAction={location.showSimulationAction}
+      />
+    );
+  }
 }

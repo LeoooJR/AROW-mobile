@@ -1,3 +1,4 @@
+import type { ReactElement } from "react";
 import Svg, { Path } from "react-native-svg";
 
 export interface ExpandCollapseIconProps {
@@ -5,10 +6,11 @@ export interface ExpandCollapseIconProps {
   readonly color: string;
 }
 
+/** Distinguish expanded details from collapsed details without changing the action label. */
 export default function ExpandCollapseIcon({
   expanded,
   color,
-}: ExpandCollapseIconProps) {
+}: ExpandCollapseIconProps): ReactElement {
   return (
     <Svg width={22} height={22} viewBox="0 0 24 24" aria-hidden>
       <Path

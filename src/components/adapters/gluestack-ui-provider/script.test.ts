@@ -13,8 +13,14 @@ const documentElement = {
 };
 let mockSystemDark = false;
 
-describe("applyColorMode", () => {
-  beforeEach(() => {
+describe("applyColorMode", registerApplyColorModeTests);
+
+/** Exercise the theme bootstrap script against a controlled document and browser preference. */
+function registerApplyColorModeTests(): void {
+  beforeEach(prepareThemeDocument);
+
+  /** Isolate the root document state and mocked system theme for each color-mode case. */
+  function prepareThemeDocument(): void {
     classListAdd.mockReset();
     classListRemove.mockReset();
     documentElement.style.colorScheme = "";
@@ -30,31 +36,49 @@ describe("applyColorMode", () => {
         matchMedia: () => ({ matches: mockSystemDark }),
       },
     });
-  });
+  }
 
-  afterEach(() => {
+  afterEach(restoreThemeGlobals);
+
+  /** Remove the simulated document and matchMedia state before other cases use the browser fixture. */
+  function restoreThemeGlobals(): void {
     jest.restoreAllMocks();
     Reflect.deleteProperty(globalThis, "document");
     Reflect.deleteProperty(globalThis, "window");
-  });
+  }
 
   test.each([
     ["light", "light", "dark"],
     ["dark", "dark", "light"],
-  ] as const)("applies explicit %s mode", (mode, expectedMode, removedMode) => {
+  ] as const)("applies explicit %s mode", appliesChosenTheme);
+
+  /** An explicit theme preference must win over the operating system's preference. */ function appliesChosenTheme(
+    mode: "light" | "dark",
+    expectedMode: "light" | "dark",
+    removedMode: "light" | "dark",
+  ): void {
     applyColorMode(mode);
 
     expect(classListRemove).toHaveBeenCalledWith(removedMode);
     expect(classListAdd).toHaveBeenCalledWith(expectedMode);
     expect(documentElement.style.colorScheme).toBe(expectedMode);
-  });
+  }
 
   test.each([
-    [false, "light", "dark"],
-    [true, "dark", "light"],
+    { systemDark: false, expectedMode: "light", removedMode: "dark" },
+    { systemDark: true, expectedMode: "dark", removedMode: "light" },
   ] as const)(
-    "resolves system dark=%s",
-    (systemDark, expectedMode, removedMode) => {
+    "resolves system dark=$systemDark",
+    /** System color mode must follow the browser without retaining the opposite class. */
+    function followsSystemTheme({
+      systemDark,
+      expectedMode,
+      removedMode,
+    }: {
+      readonly systemDark: boolean;
+      readonly expectedMode: "light" | "dark";
+      readonly removedMode: "light" | "dark";
+    }): void {
       mockSystemDark = systemDark;
 
       applyColorMode("system");
@@ -65,14 +89,28 @@ describe("applyColorMode", () => {
     },
   );
 
-  test("reports DOM failures without throwing", () => {
+  test(
+    "reports DOM failures without throwing",
+    reportsDOMFailuresWithoutThrowing,
+  );
+
+  /** Reports DOM failures without throwing. */
+  function reportsDOMFailuresWithoutThrowing(): void {
     const error = new Error("class list unavailable");
-    classListAdd.mockImplementationOnce(() => {
-      throw error;
-    });
+    classListAdd.mockImplementationOnce(failClassUpdate);
     const consoleError = jest.spyOn(console, "error").mockImplementation();
 
-    expect(() => applyColorMode("light")).not.toThrow();
+    expect(applyLightTheme).not.toThrow();
     expect(consoleError).toHaveBeenCalledWith(error);
-  });
-});
+
+    /** Model a browser exception while applying the mode class. */
+    function failClassUpdate(): never {
+      throw error;
+    }
+
+    /** Verify that a color-mode change remains safe when its DOM target is unavailable. */
+    function applyLightTheme(): void {
+      applyColorMode("light");
+    }
+  }
+}

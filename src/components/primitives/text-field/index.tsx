@@ -16,7 +16,13 @@ export type TextFieldProps = React.ComponentPropsWithoutRef<typeof TextInput> &
 const TextField = React.forwardRef<
   React.ComponentRef<typeof TextInput>,
   TextFieldProps
->(function TextField({ className, variant, ...props }, ref) {
+>(renderTextField);
+
+/** Preserve native input control while centering the app's numeric entry variant. */
+function renderTextField(
+  { className, variant, ...props }: TextFieldProps,
+  ref: React.ForwardedRef<React.ComponentRef<typeof TextInput>>,
+): React.ReactElement {
   const { style, ...textInputProps } = props;
 
   return (
@@ -27,7 +33,7 @@ const TextField = React.forwardRef<
       {...textInputProps}
     />
   );
-});
+}
 
 const styles = StyleSheet.create({
   numeric: {

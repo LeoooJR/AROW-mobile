@@ -34,6 +34,7 @@ const styles = StyleSheet.create({
   },
 });
 
+/** Present the railway map and translate map events for its feature owners. */
 export default function Map({
   focusLocation,
   focusRequest,
@@ -56,11 +57,9 @@ export default function Map({
     "pending",
   );
   const selectedSection =
-    selectedFeature === undefined
-      ? undefined
-      : selectedFeature.kind === "milestone"
-        ? selectedFeature.id.sectionId
-        : selectedFeature.id;
+    selectedFeature?.kind === "milestone"
+      ? selectedFeature.id.sectionId
+      : selectedFeature?.id;
   const selectedMilestone =
     selectedFeature?.kind === "milestone" ? selectedFeature : undefined;
   const { onPress: onMapPress, invalidate: invalidateFeaturePress } =
@@ -76,28 +75,16 @@ export default function Map({
     });
 
   const onRegionDidChange = useCallback(
-    (event: NativeSyntheticEvent<ViewStateChangeEvent>) => {
+    /** Publish the new viewport and retire feature hits projected against its predecessor. */
+    function recordViewport({
+      nativeEvent: { bearing, bounds, zoom },
+    }: NativeSyntheticEvent<ViewStateChangeEvent>): void {
       invalidateFeaturePress();
-      setBearing(event.nativeEvent.bearing);
-      onViewportChange?.({
-        bounds: event.nativeEvent.bounds,
-        zoom: event.nativeEvent.zoom,
-      });
+      setBearing(bearing);
+      onViewportChange?.({ bounds, zoom });
     },
     [onViewportChange, invalidateFeaturePress],
   );
-
-  const reportReady = () => {
-    if (
-      initialRenderState.current === "pending" &&
-      styleLoaded.current &&
-      railwayData !== undefined &&
-      milestoneData !== undefined
-    ) {
-      initialRenderState.current = "reported";
-      onReady?.();
-    }
-  };
 
   return (
     <MapLibreMap
@@ -105,13 +92,8 @@ export default function Map({
       accessibilityLabel="Carte ferroviaire interactive AROW"
       androidView="texture"
       mapStyle={MAP_STYLES[resolveColorTheme(colorScheme)]}
-      onWillStartLoadingMap={() => {
-        invalidateFeaturePress();
-        styleLoaded.current = false;
-      }}
-      onDidFinishLoadingStyle={() => {
-        styleLoaded.current = true;
-      }}
+      onWillStartLoadingMap={invalidateStyle}
+      onDidFinishLoadingStyle={markStyleAvailable}
       onPress={onMapPress}
       onRegionWillChange={invalidateFeaturePress}
       onRegionIsChanging={invalidateFeaturePress}
@@ -122,14 +104,7 @@ export default function Map({
         onReady === undefined ? undefined : reportReady
       }
       onDidFailLoadingMap={
-        onLoadError === undefined
-          ? undefined
-          : () => {
-              if (initialRenderState.current !== "failed") {
-                initialRenderState.current = "failed";
-                onLoadError();
-              }
-            }
+        onLoadError === undefined ? undefined : reportLoadFailure
       }
       onRegionDidChange={onRegionDidChange}
       style={styles.map}
@@ -158,4 +133,34 @@ export default function Map({
       )}
     </MapLibreMap>
   );
+
+  /** Keep presses against an outgoing style from changing the current selection. */
+  function invalidateStyle(): void {
+    invalidateFeaturePress();
+    styleLoaded.current = false;
+  }
+
+  /** Permit hit testing only after the next map style is available. */
+  function markStyleAvailable(): void {
+    styleLoaded.current = true;
+  }
+
+  /** Announce startup once the rendered style and both railway sources are ready. */
+  function reportReady(): void {
+    const awaitingFirstRender = initialRenderState.current === "pending";
+    const railwaySourcesAvailable =
+      railwayData !== undefined && milestoneData !== undefined;
+    if (awaitingFirstRender && styleLoaded.current && railwaySourcesAvailable) {
+      initialRenderState.current = "reported";
+      onReady?.();
+    }
+  }
+
+  /** Report one loading failure per map instance, including after a reported render. */
+  function reportLoadFailure(): void {
+    if (initialRenderState.current === "failed") return;
+
+    initialRenderState.current = "failed";
+    onLoadError?.();
+  }
 }

@@ -17,6 +17,7 @@ export interface LocationPresentation {
   readonly stateLabel: string;
 }
 
+/** Convert current location and simulation states into the text and tone shown to the user. */
 export default function getLocationPresentation(
   state: RealLocationState | MockedLocationState,
   simulation?: SimulationState,

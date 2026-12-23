@@ -4,8 +4,17 @@ import { TextInput } from "react-native";
 
 import TextField from "@/components/primitives/text-field";
 
-describe("TextField", () => {
-  test("forwards text input behavior, caller classes, and its ref", async () => {
+describe("TextField", registerTextFieldTests);
+
+/** Cover numeric styling and caller overrides while retaining native input behavior. */
+function registerTextFieldTests(): void {
+  test(
+    "forwards text input behavior, caller classes, and its ref",
+    forwardsTextInputBehaviorCallerClassesAndItsRef,
+  );
+
+  /** Forwards text input behavior, caller classes, and its ref. */
+  async function forwardsTextInputBehaviorCallerClassesAndItsRef(): Promise<void> {
     const onChangeText = jest.fn();
     const ref = createRef<React.ComponentRef<typeof TextInput>>();
     const user = userEvent.setup();
@@ -31,9 +40,15 @@ describe("TextField", () => {
     await user.type(field, "89");
 
     expect(onChangeText).toHaveBeenCalled();
-  });
+  }
 
-  test("applies the prominent numeric presentation and disabled state", async () => {
+  test(
+    "applies the prominent numeric presentation and disabled state",
+    appliesProminentNumericPresentationAndDisabledState,
+  );
+
+  /** Applies the prominent numeric presentation and disabled state. */
+  async function appliesProminentNumericPresentationAndDisabledState(): Promise<void> {
     await render(
       <TextField
         aria-label="Kilomètre"
@@ -52,5 +67,5 @@ describe("TextField", () => {
       expect.stringContaining("font-mono text-[22px]"),
     );
     expect(field).toHaveStyle({ textAlign: "center" });
-  });
-});
+  }
+}

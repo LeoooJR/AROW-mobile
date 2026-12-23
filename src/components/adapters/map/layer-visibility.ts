@@ -1,5 +1,10 @@
 export type ToggleableMapLayer = "milestone" | "railway";
 
+export interface MapLayerVisibilityChange {
+  readonly layer: ToggleableMapLayer;
+  readonly visible: boolean;
+}
+
 export interface MapLayerVisibility {
   readonly milestone: boolean;
   readonly railway: boolean;

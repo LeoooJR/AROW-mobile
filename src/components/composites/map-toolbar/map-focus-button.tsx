@@ -12,6 +12,7 @@ interface MapFocusButtonProps {
   readonly onPress: () => void;
 }
 
+/** Expose one control for entering and leaving the map-only view. */
 export default function MapFocusButton({
   buttonStyle,
   focused,

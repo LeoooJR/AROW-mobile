@@ -138,11 +138,12 @@ jest.mock("@/components/composites/map-toolbar", () => {
       onVisibilityChange,
     }: {
       readonly mapFocused: boolean;
-      readonly onMapFocusChange: (focused: boolean) => void;
+      readonly onMapFocusChange: (
+        change: import("@/features/use-map-selection").MapFocusChange,
+      ) => void;
       readonly onMilestoneSelect: (milestone: Milestone) => void;
       readonly onVisibilityChange: (
-        layer: "milestone" | "railway",
-        visible: boolean,
+        change: import("@/components/adapters/map/layer-visibility").MapLayerVisibilityChange,
       ) => void;
     }) => (
       <MockView testID="mock-map-toolbar">
@@ -150,7 +151,7 @@ jest.mock("@/components/composites/map-toolbar", () => {
           <>
             <MockPressable
               onPress={() => {
-                onVisibilityChange("railway", false);
+                onVisibilityChange({ layer: "railway", visible: false });
               }}
               role="button"
             >
@@ -166,7 +167,7 @@ jest.mock("@/components/composites/map-toolbar", () => {
             </MockPressable>
             <MockPressable
               onPress={() => {
-                onVisibilityChange("milestone", false);
+                onVisibilityChange({ layer: "milestone", visible: false });
               }}
               role="button"
             >
@@ -182,7 +183,7 @@ jest.mock("@/components/composites/map-toolbar", () => {
           }
           aria-pressed={mapFocused}
           onPress={() => {
-            onMapFocusChange(!mapFocused);
+            onMapFocusChange({ focused: !mapFocused });
           }}
           role="button"
           testID="map-focus-button"
@@ -252,15 +253,30 @@ jest.mock("@/components/composites/location-bar", () => {
   };
 });
 
-describe("map screen layer visibility", () => {
-  test("starts with both optional layers visible", async () => {
+describe("map screen layer visibility", registerMapScreenLayerVisibilityTests);
+
+/** Use the route callbacks to verify selection and rendering remain consistent as layers change. */
+function registerMapScreenLayerVisibilityTests(): void {
+  test(
+    "starts with both optional layers visible",
+    startsWithBothOptionalLayersVisible,
+  );
+
+  /** Starts with both optional layers visible. */
+  async function startsWithBothOptionalLayersVisible(): Promise<void> {
     await render(<Index />);
 
     expect(screen.getByTestId("mock-map")).toHaveProp("railway", true);
     expect(screen.getByTestId("mock-map")).toHaveProp("milestone", true);
-  });
+  }
 
-  test("clears only a selection owned by the layer being hidden", async () => {
+  test(
+    "clears only a selection owned by the layer being hidden",
+    clearsOnlySelectionOwnedByLayerBeingHidden,
+  );
+
+  /** Clears only a selection owned by the layer being hidden. */
+  async function clearsOnlySelectionOwnedByLayerBeingHidden(): Promise<void> {
     const user = userEvent.setup();
     await render(<Index />);
 
@@ -274,9 +290,15 @@ describe("map screen layer visibility", () => {
     );
     await user.press(screen.getByRole("button", { name: "Hide railway" }));
     expect(screen.queryByTestId("mock-details")).not.toBeOnTheScreen();
-  });
+  }
 
-  test("clears an open milestone card when milestones are hidden", async () => {
+  test(
+    "clears an open milestone card when milestones are hidden",
+    clearsOpenMilestoneCardWhenMilestonesAreHidden,
+  );
+
+  /** Clears an open milestone card when milestones are hidden. */
+  async function clearsOpenMilestoneCardWhenMilestonesAreHidden(): Promise<void> {
     const user = userEvent.setup();
     await render(<Index />);
 
@@ -285,9 +307,15 @@ describe("map screen layer visibility", () => {
     await user.press(screen.getByRole("button", { name: "Hide milestone" }));
 
     expect(screen.queryByTestId("mock-details")).not.toBeOnTheScreen();
-  });
+  }
 
-  test("restores, selects, and focuses a searched milestone", async () => {
+  test(
+    "restores, selects, and focuses a searched milestone",
+    restoresSelectsAndFocusesSearchedMilestone,
+  );
+
+  /** Restores, selects, and focuses a searched milestone. */
+  async function restoresSelectsAndFocusesSearchedMilestone(): Promise<void> {
     const user = userEvent.setup();
     await render(<Index />);
 
@@ -306,9 +334,15 @@ describe("map screen layer visibility", () => {
     expect(screen.getByTestId("mock-details")).toHaveTextContent("milestone");
     expect(screen.getByText("Simulation action")).toBeOnTheScreen();
     expect(screen.getByText("Raised for simulation action")).toBeOnTheScreen();
-  });
+  }
 
-  test("shows the simulation action only while a searched result is selected", async () => {
+  test(
+    "shows the simulation action only while a searched result is selected",
+    showsSimulationActionOnlyWhileSearchedResultIsSelected,
+  );
+
+  /** Shows the simulation action only while a searched result is selected. */
+  async function showsSimulationActionOnlyWhileSearchedResultIsSelected(): Promise<void> {
     const user = userEvent.setup();
     await render(<Index />);
 
@@ -334,9 +368,15 @@ describe("map screen layer visibility", () => {
     );
     await user.press(screen.getByRole("button", { name: "Hide milestone" }));
     expect(screen.queryByText("Simulation action")).not.toBeOnTheScreen();
-  });
+  }
 
-  test("hides overlays in map-only mode and restores searched selection state", async () => {
+  test(
+    "hides overlays in map-only mode and restores searched selection state",
+    hidesOverlaysInMapOnlyModeAndRestoresSearchedSelectionState,
+  );
+
+  /** Hides overlays in map-only mode and restores searched selection state. */
+  async function hidesOverlaysInMapOnlyModeAndRestoresSearchedSelectionState(): Promise<void> {
     const user = userEvent.setup();
     await render(<Index />);
 
@@ -363,9 +403,15 @@ describe("map screen layer visibility", () => {
     expect(screen.getByTestId("mock-location-bar")).toBeOnTheScreen();
     expect(screen.getByText("Simulation action")).toBeOnTheScreen();
     expect(screen.getByText("Raised for simulation action")).toBeOnTheScreen();
-  });
+  }
 
-  test("exits map-only mode when a map feature is selected", async () => {
+  test(
+    "exits map-only mode when a map feature is selected",
+    exitsMapOnlyModeWhenMapFeatureIsSelected,
+  );
+
+  /** Exits map-only mode when a map feature is selected. */
+  async function exitsMapOnlyModeWhenMapFeatureIsSelected(): Promise<void> {
     const user = userEvent.setup();
     await render(<Index />);
 
@@ -382,9 +428,15 @@ describe("map screen layer visibility", () => {
     );
     expect(screen.getByTestId("mock-location-bar")).toBeOnTheScreen();
     expect(screen.queryByText("Simulation action")).not.toBeOnTheScreen();
-  });
+  }
 
-  test("consumes Android back only while map-only mode is active", async () => {
+  test(
+    "consumes Android back only while map-only mode is active",
+    consumesAndroidBackOnlyWhileMapOnlyModeIsActive,
+  );
+
+  /** Consumes Android back only while map-only mode is active. */
+  async function consumesAndroidBackOnlyWhileMapOnlyModeIsActive(): Promise<void> {
     let backHandler:
       Parameters<typeof BackHandler.addEventListener>[1] | undefined;
     const remove = jest.fn();
@@ -418,5 +470,5 @@ describe("map screen layer visibility", () => {
     ).toBeOnTheScreen();
     expect(screen.getByTestId("mock-location-bar")).toBeOnTheScreen();
     addEventListener.mockRestore();
-  });
-});
+  }
+}

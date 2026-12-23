@@ -1,5 +1,11 @@
 import { NativeModule, requireNativeModule } from "expo";
 
+import type {
+  NativeReadiness,
+  NativeSnapshot,
+  NativeStartResult,
+  NativeStopResult,
+} from "./native-contracts";
 import {
   decodeNotificationVisibility,
   decodeReadiness,
@@ -19,14 +25,26 @@ declare class ArowMockLocationModule extends NativeModule {
 const nativeModule =
   requireNativeModule<ArowMockLocationModule>("ArowMockLocation");
 export default {
-  canShowSimulationNotification: async () =>
-    decodeNotificationVisibility(
+  /** Require confirmed Android visibility before relying on a notification's Stop action. */
+  async canShowSimulationNotification(): Promise<boolean> {
+    return decodeNotificationVisibility(
       await nativeModule.canShowSimulationNotification(),
-    ),
-  checkReadiness: async () =>
-    decodeReadiness(await nativeModule.checkReadiness()),
-  getSnapshot: async () => decodeSnapshot(await nativeModule.getSnapshot()),
-  start: async (latitude: number, longitude: number) =>
-    decodeStartResult(await nativeModule.start(latitude, longitude)),
-  stop: async () => decodeStopResult(await nativeModule.stop()),
+    );
+  },
+  /** Reject malformed readiness before the app uses it to authorize a simulation. */
+  async checkReadiness(): Promise<NativeReadiness> {
+    return decodeReadiness(await nativeModule.checkReadiness());
+  },
+  /** Reconcile only an Android state that conforms to the bridge contract. */
+  async getSnapshot(): Promise<NativeSnapshot> {
+    return decodeSnapshot(await nativeModule.getSnapshot());
+  },
+  /** Validate the applied or rejected result from a requested location. */
+  async start(latitude: number, longitude: number): Promise<NativeStartResult> {
+    return decodeStartResult(await nativeModule.start(latitude, longitude));
+  },
+  /** Validate cleanup before the app reports that Android released the simulation. */
+  async stop(): Promise<NativeStopResult> {
+    return decodeStopResult(await nativeModule.stop());
+  },
 };

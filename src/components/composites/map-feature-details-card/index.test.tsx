@@ -34,8 +34,17 @@ const milestone = new Milestone({
   label: "241+000",
 });
 
-describe("MapFeatureDetailsCard", () => {
-  test("folds milestone metadata while keeping navigation and use-point actions available", async () => {
+describe("MapFeatureDetailsCard", registerMapFeatureDetailsCardTests);
+
+/** Cover both railway and milestone details without requiring native map rendering. */
+function registerMapFeatureDetailsCardTests(): void {
+  test(
+    "folds milestone metadata while keeping navigation and use-point actions available",
+    foldsMilestoneMetadataWhileKeepingNavigationAndUsePointActionsAvailable,
+  );
+
+  /** Folds milestone metadata while keeping navigation and use-point actions available. */
+  async function foldsMilestoneMetadataWhileKeepingNavigationAndUsePointActionsAvailable(): Promise<void> {
     const user = userEvent.setup();
     const onUsePoint = jest.fn();
     await render(
@@ -60,9 +69,15 @@ describe("MapFeatureDetailsCard", () => {
       screen.getByRole("button", { name: "Développer la fiche" }),
     );
     expect(screen.getByText("45.74491 N · 4.86234 E")).toBeOnTheScreen();
-  });
+  }
 
-  test("folds railway metadata while preserving endpoint navigation and close", async () => {
+  test(
+    "folds railway metadata while preserving endpoint navigation and close",
+    foldsRailwayMetadataWhilePreservingEndpointNavigationAndClose,
+  );
+
+  /** Folds railway metadata while preserving endpoint navigation and close. */
+  async function foldsRailwayMetadataWhilePreservingEndpointNavigationAndClose(): Promise<void> {
     const user = userEvent.setup();
     const onFirst = jest.fn();
     const onClose = jest.fn();
@@ -85,9 +100,15 @@ describe("MapFeatureDetailsCard", () => {
     expect(screen.getByText("340311")).toBeOnTheScreen();
     await user.press(screen.getByTestId("close-map-feature-details"));
     expect(onClose).toHaveBeenCalledTimes(1);
-  });
+  }
 
-  test("exposes enabled endpoint labels and independent callbacks", async () => {
+  test(
+    "exposes enabled endpoint labels and independent callbacks",
+    exposesEnabledEndpointLabelsAndIndependentCallbacks,
+  );
+
+  /** Exposes enabled endpoint labels and independent callbacks. */
+  async function exposesEnabledEndpointLabelsAndIndependentCallbacks(): Promise<void> {
     const first = jest.fn(),
       last = jest.fn();
     const user = userEvent.setup();
@@ -113,8 +134,14 @@ describe("MapFeatureDetailsCard", () => {
     expect(first).toHaveBeenCalledTimes(1);
     expect(last).toHaveBeenCalledTimes(1);
     expect(screen.getByText("241+000 → 241+000")).toBeOnTheScreen();
-  });
-  test("disables missing and loading endpoints but enables error recovery", async () => {
+  }
+  test(
+    "disables missing and loading endpoints but enables error recovery",
+    disablesMissingAndLoadingEndpointsButEnablesErrorRecovery,
+  );
+
+  /** Disables missing and loading endpoints but enables error recovery. */
+  async function disablesMissingAndLoadingEndpointsButEnablesErrorRecovery(): Promise<void> {
     const props = {
       feature: railway,
       onClose: jest.fn(),
@@ -131,8 +158,14 @@ describe("MapFeatureDetailsCard", () => {
     await rerender(<RailwayDetailsCard {...props} retryable loading />);
     expect(screen.getByText("Chargement des repères…")).toBeOnTheScreen();
     expect(screen.getByTestId("first-railway-milestone")).toBeDisabled();
-  });
-  test("shows compact operational railway metadata", async () => {
+  }
+  test(
+    "shows compact operational railway metadata",
+    showsCompactOperationalRailwayMetadata,
+  );
+
+  /** Shows compact operational railway metadata. */
+  async function showsCompactOperationalRailwayMetadata(): Promise<void> {
     await render(
       <RailwayDetailsCard
         feature={railway}
@@ -150,9 +183,15 @@ describe("MapFeatureDetailsCard", () => {
     expect(screen.getByText("1")).toBeOnTheScreen();
     expect(screen.getByText("Aucun repère enregistré")).toBeOnTheScreen();
     expect(screen.queryByText("Coordonnées")).not.toBeOnTheScreen();
-  });
+  }
 
-  test("shows a milestone with its parent section and coordinates", async () => {
+  test(
+    "shows a milestone with its parent section and coordinates",
+    showsMilestoneWithItsParentSectionAndCoordinates,
+  );
+
+  /** Shows a milestone with its parent section and coordinates. */
+  async function showsMilestoneWithItsParentSectionAndCoordinates(): Promise<void> {
     await render(
       <MilestoneDetailsCard
         feature={milestone}
@@ -168,9 +207,15 @@ describe("MapFeatureDetailsCard", () => {
     expect(screen.getByText("1")).toBeOnTheScreen();
     expect(screen.getByText("241+000")).toBeOnTheScreen();
     expect(screen.getByText("45.74491 N · 4.86234 E")).toBeOnTheScreen();
-  });
+  }
 
-  test("formats coordinates in the southern and western hemispheres", async () => {
+  test(
+    "formats coordinates in the southern and western hemispheres",
+    formatsCoordinatesInSouthernAndWesternHemispheres,
+  );
+
+  /** Formats coordinates in the southern and western hemispheres. */
+  async function formatsCoordinatesInSouthernAndWesternHemispheres(): Promise<void> {
     await render(
       <MilestoneDetailsCard
         onUsePoint={jest.fn()}
@@ -190,9 +235,12 @@ describe("MapFeatureDetailsCard", () => {
     );
 
     expect(screen.getByText("12.50000 S · 3.25000 W")).toBeOnTheScreen();
-  });
+  }
 
-  test("exposes an accessible close action", async () => {
+  test("exposes an accessible close action", exposesAccessibleCloseAction);
+
+  /** Exposes an accessible close action. */
+  async function exposesAccessibleCloseAction(): Promise<void> {
     const onClose = jest.fn();
     const user = userEvent.setup();
     await render(
@@ -211,9 +259,15 @@ describe("MapFeatureDetailsCard", () => {
     );
 
     expect(onClose).toHaveBeenCalledTimes(1);
-  });
+  }
 
-  test("moves above an expanded simulation control bar", async () => {
+  test(
+    "moves above an expanded simulation control bar",
+    movesAboveExpandedSimulationControlBar,
+  );
+
+  /** Moves above an expanded simulation control bar. */
+  async function movesAboveExpandedSimulationControlBar(): Promise<void> {
     const { rerender } = await render(
       <MilestoneDetailsCard
         feature={milestone}
@@ -253,5 +307,5 @@ describe("MapFeatureDetailsCard", () => {
     expect(screen.getByTestId("map-feature-details-card")).toHaveStyle({
       bottom: 240,
     });
-  });
-});
+  }
+}

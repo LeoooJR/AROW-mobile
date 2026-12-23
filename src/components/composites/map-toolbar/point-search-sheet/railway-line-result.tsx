@@ -9,6 +9,7 @@ interface RailwayLineResultProps {
   readonly onPress: () => void;
 }
 
+/** Give each catalogue result a single action that selects its railway line. */
 export default function RailwayLineResult({
   line,
   onPress,

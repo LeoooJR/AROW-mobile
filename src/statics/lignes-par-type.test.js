@@ -1,7 +1,8 @@
 const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 
-const REMOVED_PROPERTIES = [
+const EXPECTED_RAILWAY_SECTIONS = 1043;
+const REMOVED_PROPERTIES = Object.freeze([
   "pkd",
   "pkf",
   "x_d_l93",
@@ -15,14 +16,27 @@ const REMOVED_PROPERTIES = [
   "c_geo_d",
   "c_geo_f",
   "geo_point_2d",
-];
+]);
 
+/** Validate object inputs before accessing untrusted properties from the bundled dataset.
+ * @param {unknown} value
+ * @returns {value is Record<string, unknown>}
+ */
 function isRecord(value) {
-  return typeof value === "object" && value !== null;
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-describe("lignes-par-type GeoJSON", () => {
-  test("contains uniquely identified railway lines without derived coordinates", () => {
+describe("lignes-par-type GeoJSON", registerLignesParTypeGeoJSONTests);
+
+/** Check bundled railway geometry against the assumptions used by the renderer. */
+function registerLignesParTypeGeoJSONTests() {
+  test(
+    "contains uniquely identified railway lines without derived coordinates",
+    containsUniquelyIdentifiedRailwayLinesWithoutDerivedCoordinates,
+  );
+
+  /** Verify each bundled section can be selected by its reference identity. */
+  function containsUniquelyIdentifiedRailwayLinesWithoutDerivedCoordinates() {
     const file = readFileSync(
       join(process.cwd(), "src/statics/lignes-par-type.geojson"),
       "utf8",
@@ -35,7 +49,7 @@ describe("lignes-par-type GeoJSON", () => {
     }
 
     expect(data.type).toBe("FeatureCollection");
-    expect(data.features).toHaveLength(1043);
+    expect(data.features).toHaveLength(EXPECTED_RAILWAY_SECTIONS);
     const ids = new Set();
 
     for (const feature of data.features) {
@@ -63,5 +77,5 @@ describe("lignes-par-type GeoJSON", () => {
     }
 
     expect(ids.size).toBe(data.features.length);
-  });
-});
+  }
+}

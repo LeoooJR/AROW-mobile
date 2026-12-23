@@ -5,6 +5,7 @@ import type { IconProps } from "@/components/primitives/icons/icon-props";
 
 export type FocusExitIconProps = IconProps;
 
+/** Show the return action while map-only mode hides the other toolbar controls. */
 export default function FocusExitIcon({
   color,
 }: FocusExitIconProps): ReactElement {

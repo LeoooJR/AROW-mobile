@@ -32,15 +32,25 @@ const line = new Railway({
 });
 const section = line.sections[0];
 
-describe("point search steps", () => {
+describe("point search steps", registerPointSearchStepsTests);
+
+/** Check the route's progress labels against each prerequisite and resolution state. */
+function registerPointSearchStepsTests(): void {
   test.each([
     [undefined, "À renseigner"],
     [line, "Validée"],
-  ] as const)("presents the line step status", (selectedLine, status) => {
-    const step = new LineStep(selectedLine);
+  ] as const)(
+    "presents the line step status",
+    /** Advance the search header once a catalogue entry is chosen. */
+    function labelsRailwayLineStep(
+      selectedLine: Railway | undefined,
+      status: "À renseigner" | "Validée",
+    ): void {
+      const step = new LineStep(selectedLine);
 
-    expect(step).toMatchObject({ number: 1, status, title: "Ligne" });
-  });
+      expect(step).toMatchObject({ number: 1, status, title: "Ligne" });
+    },
+  );
 
   test.each([
     [undefined, undefined, "Ligne requise"],
@@ -48,7 +58,13 @@ describe("point search steps", () => {
     [line, section, "Section 1"],
   ] as const)(
     "presents the section step status",
-    (selectedLine, selectedSection, status) => {
+
+    /** Communicate when a railway or section must still be selected. */
+    function labelsRailwaySectionStep(
+      selectedLine: Railway | undefined,
+      selectedSection: RailwaySection | undefined,
+      status: "Ligne requise" | "À choisir" | "Section 1",
+    ): void {
       const step = new SectionStep(selectedLine, selectedSection);
 
       expect(step).toMatchObject({ number: 2, status, title: "Section" });
@@ -77,4 +93,4 @@ describe("point search steps", () => {
       });
     },
   );
-});
+}

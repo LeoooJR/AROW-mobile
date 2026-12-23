@@ -6,11 +6,13 @@ import {
   screen,
   userEvent,
 } from "@testing-library/react-native";
-import { useState } from "react";
+import { type ReactElement, useState } from "react";
+import type { MapFocusChange } from "@/features/use-map-selection";
 
 import {
   DEFAULT_MAP_LAYER_VISIBILITY,
   type MapLayerVisibility,
+  type MapLayerVisibilityChange,
 } from "@/components/adapters/map/layer-visibility";
 import { Milestone } from "@arow/contract/domain/milestone";
 import type {
@@ -49,14 +51,6 @@ const milestoneSearch = {
   ],
   status: "ready",
 } satisfies RailwaySearchState;
-
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((promiseResolve) => {
-    resolve = promiseResolve;
-  });
-  return { promise, resolve };
-}
 
 jest.mock("react-native", () => {
   const actual =
@@ -117,9 +111,10 @@ jest.mock("@/components/adapters/native-bottom-sheet", () => {
   };
 });
 
+/** Drive the toolbar through the same controlled focus and layer props as the map. */
 function ControlledToolbar({
   canSelectSimulationTarget = true,
-  findMilestone = async () => milestone,
+  findMilestone,
   initiallyFocused = false,
   loadRailways = jest.fn(),
   onMapFocusChange = jest.fn(),
@@ -135,7 +130,7 @@ function ControlledToolbar({
   readonly onMilestoneSelect?: jest.Mock;
   readonly onVisibilityChange?: jest.Mock;
   readonly searchState?: RailwaySearchState;
-}) {
+}): ReactElement {
   const [mapFocused, setMapFocused] = useState(initiallyFocused);
   const [visibility, setVisibility] = useState<MapLayerVisibility>(
     DEFAULT_MAP_LAYER_VISIBILITY,
@@ -145,28 +140,57 @@ function ControlledToolbar({
     <MapToolbar
       canSelectSimulationTarget={canSelectSimulationTarget}
       mapFocused={mapFocused}
-      milestoneSearch={{ findMilestone, loadRailways, state: searchState }}
-      onMapFocusChange={(focused) => {
-        onMapFocusChange(focused);
-        setMapFocused(focused);
+      milestoneSearch={{
+        findMilestone: findMilestone ?? readFixtureMilestone,
+        loadRailways,
+        state: searchState,
       }}
+      onMapFocusChange={focusMap}
       onMilestoneSelect={onMilestoneSelect}
-      onVisibilityChange={(layer, visible) => {
-        onVisibilityChange(layer, visible);
-        setVisibility((current) => ({ ...current, [layer]: visible }));
-      }}
+      onVisibilityChange={changeVisibleLayer}
       visibility={visibility}
     />
   );
+
+  /** Make the selected fixture available while keeping tests free to supply a deferred lookup. */
+  async function readFixtureMilestone(): Promise<Milestone> {
+    return milestone;
+  }
+
+  /** Record the requested focus change and feed its controlled value back to the toolbar. */
+  function focusMap(change: MapFocusChange): void {
+    onMapFocusChange(change);
+    setMapFocused(change.focused);
+  }
+
+  /** Apply each requested layer update to the latest fixture visibility. */
+  function changeVisibleLayer(change: MapLayerVisibilityChange): void {
+    onVisibilityChange(change);
+    setVisibility(updateLayer);
+
+    /** Preserve each layer that was outside the current switch event. */
+    function updateLayer(current: MapLayerVisibility): MapLayerVisibility {
+      return { ...current, [change.layer]: change.visible };
+    }
+  }
 }
 
-describe("MapToolbar", () => {
-  beforeEach(() => {
+describe("MapToolbar", registerMapToolbarTests);
+
+/** Protect the toolbar's sheet, focus, and layer interactions through user-facing controls. */
+function registerMapToolbarTests(): void {
+  beforeEach(restoreDefaultToolbarMetrics);
+
+  /** Start each toolbar case with the baseline viewport and safe-area inset. */
+  function restoreDefaultToolbarMetrics(): void {
     mockSafeAreaTop = 0;
     mockWindowWidth = 412;
-  });
+  }
 
-  test("renders the three prototype actions", async () => {
+  test("renders the three prototype actions", rendersThreePrototypeActions);
+
+  /** Renders the three prototype actions. */
+  async function rendersThreePrototypeActions(): Promise<void> {
     await render(<ControlledToolbar />);
 
     expect(
@@ -183,9 +207,15 @@ describe("MapToolbar", () => {
     expect(screen.getByTestId("open-point-search")).toBeOnTheScreen();
     expect(screen.getByTestId("map-layers-button")).toBeOnTheScreen();
     expect(screen.getByTestId("map-focus-button")).toBeOnTheScreen();
-  });
+  }
 
-  test("starts catalog loading immediately before opening point search", async () => {
+  test(
+    "starts catalog loading immediately before opening point search",
+    startsCatalogLoadingImmediatelyBeforeOpeningPointSearch,
+  );
+
+  /** Starts catalog loading immediately before opening point search. */
+  async function startsCatalogLoadingImmediatelyBeforeOpeningPointSearch(): Promise<void> {
     const user = userEvent.setup();
     const loadRailways = jest.fn();
     await render(<ControlledToolbar loadRailways={loadRailways} />);
@@ -194,9 +224,15 @@ describe("MapToolbar", () => {
 
     expect(loadRailways).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId("point-search-sheet")).toBeOnTheScreen();
-  });
+  }
 
-  test("enters map-only mode, closes search, and restores retained form state", async () => {
+  test(
+    "enters map-only mode, closes search, and restores retained form state",
+    entersMapOnlyModeClosesSearchAndRestoresRetainedFormState,
+  );
+
+  /** Enters map-only mode, closes search, and restores retained form state. */
+  async function entersMapOnlyModeClosesSearchAndRestoresRetainedFormState(): Promise<void> {
     const user = userEvent.setup();
     const onMapFocusChange = jest.fn();
     await render(<ControlledToolbar onMapFocusChange={onMapFocusChange} />);
@@ -211,7 +247,7 @@ describe("MapToolbar", () => {
       screen.getByRole("button", { name: "Activer le mode carte seule" }),
     );
 
-    expect(onMapFocusChange).toHaveBeenCalledWith(true);
+    expect(onMapFocusChange).toHaveBeenCalledWith({ focused: true });
     expect(screen.getByTestId("map-toolbar")).toBeOnTheScreen();
     expect(screen.queryByRole("dialog")).not.toBeOnTheScreen();
     expect(screen.queryByTestId("open-point-search")).not.toBeOnTheScreen();
@@ -230,7 +266,7 @@ describe("MapToolbar", () => {
       screen.getByRole("button", { name: "Quitter le mode carte seule" }),
     );
 
-    expect(onMapFocusChange).toHaveBeenLastCalledWith(false);
+    expect(onMapFocusChange).toHaveBeenLastCalledWith({ focused: false });
     expect(screen.getByTestId("focus-enter-icon")).toBeOnTheScreen();
     expect(screen.queryByTestId("focus-exit-icon")).not.toBeOnTheScreen();
     expect(screen.getByTestId("open-point-search")).toBeOnTheScreen();
@@ -240,9 +276,15 @@ describe("MapToolbar", () => {
     expect(
       screen.getByLabelText("Nom de ligne ou code unique"),
     ).toHaveDisplayValue("893000");
-  });
+  }
 
-  test("hides the layers sheet when map-only mode is controlled externally", async () => {
+  test(
+    "hides the layers sheet when map-only mode is controlled externally",
+    hidesLayersSheetWhenMapOnlyModeIsControlledExternally,
+  );
+
+  /** Hides the layers sheet when map-only mode is controlled externally. */
+  async function hidesLayersSheetWhenMapOnlyModeIsControlledExternally(): Promise<void> {
     const user = userEvent.setup();
     const { rerender } = await render(
       <MapToolbar
@@ -282,9 +324,15 @@ describe("MapToolbar", () => {
     expect(
       screen.getByRole("button", { name: "Quitter le mode carte seule" }),
     ).toBeOnTheScreen();
-  });
+  }
 
-  test("centers the milestone separator in an input-height container", async () => {
+  test(
+    "centers the milestone separator in an input-height container",
+    centersMilestoneSeparatorInInputHeightContainer,
+  );
+
+  /** Centers the milestone separator in an input-height container. */
+  async function centersMilestoneSeparatorInInputHeightContainer(): Promise<void> {
     const user = userEvent.setup();
     await render(<ControlledToolbar />);
 
@@ -299,9 +347,15 @@ describe("MapToolbar", () => {
       height: 52,
       justifyContent: "center",
     });
-  });
+  }
 
-  test("resolves and emits an exact production milestone", async () => {
+  test(
+    "resolves and emits an exact production milestone",
+    resolvesAndEmitsExactProductionMilestone,
+  );
+
+  /** Resolves and emits an exact production milestone. */
+  async function resolvesAndEmitsExactProductionMilestone(): Promise<void> {
     const user = userEvent.setup();
     const onMilestoneSelect = jest.fn();
     const findMilestone = jest.fn().mockResolvedValue(milestone);
@@ -348,9 +402,15 @@ describe("MapToolbar", () => {
     expect(requestedId).toBeInstanceOf(MilestoneId);
     expect(requestedId.value).toBe("893000:1:509000");
     expect(screen.queryByTestId("point-search-sheet")).not.toBeOnTheScreen();
-  });
+  }
 
-  test("lets users resolve a PK while target preparation is unavailable", async () => {
+  test(
+    "lets users resolve a PK while target preparation is unavailable",
+    letsUsersResolvePKWhileTargetPreparationIsUnavailable,
+  );
+
+  /** Lets users resolve a PK while target preparation is unavailable. */
+  async function letsUsersResolvePKWhileTargetPreparationIsUnavailable(): Promise<void> {
     const user = userEvent.setup();
     const onMilestoneSelect = jest.fn();
     const { rerender } = await render(
@@ -381,9 +441,15 @@ describe("MapToolbar", () => {
     await rerender(<ControlledToolbar onMilestoneSelect={onMilestoneSelect} />);
     await user.press(screen.getByRole("button", { name: "Utiliser ce point" }));
     expect(onMilestoneSelect).toHaveBeenCalledWith(milestone);
-  });
+  }
 
-  test("formats resolved coordinates with their actual hemispheres", async () => {
+  test(
+    "formats resolved coordinates with their actual hemispheres",
+    formatsResolvedCoordinatesWithTheirActualHemispheres,
+  );
+
+  /** Formats resolved coordinates with their actual hemispheres. */
+  async function formatsResolvedCoordinatesWithTheirActualHemispheres(): Promise<void> {
     const southernWesternMilestone = new Milestone({
       id: new MilestoneId(
         new RailwaySectionId(milestone.lineCode, milestone.sectionRank),
@@ -411,10 +477,16 @@ describe("MapToolbar", () => {
     await user.type(screen.getByLabelText("Partie métrique"), "000");
 
     expect(await screen.findByText("12.50000 S · 3.25000 W")).toBeOnTheScreen();
-  });
+  }
 
-  test("announces and disables submission during exact lookup", async () => {
-    const lookup = deferred<Milestone | undefined>();
+  test(
+    "announces and disables submission during exact lookup",
+    announcesAndDisablesSubmissionDuringExactLookup,
+  );
+
+  /** Announces and disables submission during exact lookup. */
+  async function announcesAndDisablesSubmissionDuringExactLookup(): Promise<void> {
+    const lookup = Promise.withResolvers<Milestone | undefined>();
     const user = userEvent.setup();
     await render(<ControlledToolbar findMilestone={() => lookup.promise} />);
 
@@ -439,9 +511,12 @@ describe("MapToolbar", () => {
     expect(
       await screen.findByTestId("resolved-point-summary"),
     ).toBeOnTheScreen();
-  });
+  }
 
-  test("reports an exact lookup failure", async () => {
+  test("reports an exact lookup failure", reportsExactLookupFailure);
+
+  /** Reports an exact lookup failure. */
+  async function reportsExactLookupFailure(): Promise<void> {
     const user = userEvent.setup();
     await render(
       <ControlledToolbar
@@ -461,9 +536,15 @@ describe("MapToolbar", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "La recherche de ce repère est momentanément indisponible.",
     );
-  });
+  }
 
-  test("keeps search state when the native sheet is dismissed", async () => {
+  test(
+    "keeps search state when the native sheet is dismissed",
+    keepsSearchStateWhenNativeSheetIsDismissed,
+  );
+
+  /** Keeps search state when the native sheet is dismissed. */
+  async function keepsSearchStateWhenNativeSheetIsDismissed(): Promise<void> {
     const user = userEvent.setup();
     await render(<ControlledToolbar />);
     await user.press(screen.getByTestId("open-point-search"));
@@ -484,9 +565,15 @@ describe("MapToolbar", () => {
     expect(
       screen.getByLabelText("Nom de ligne ou code unique"),
     ).toHaveDisplayValue("893000");
-  });
+  }
 
-  test("parses a complete pasted production milestone", async () => {
+  test(
+    "parses a complete pasted production milestone",
+    parsesCompletePastedProductionMilestone,
+  );
+
+  /** Parses a complete pasted production milestone. */
+  async function parsesCompletePastedProductionMilestone(): Promise<void> {
     const user = userEvent.setup();
     await render(<ControlledToolbar />);
     await user.press(screen.getByTestId("open-point-search"));
@@ -505,9 +592,15 @@ describe("MapToolbar", () => {
     expect(
       screen.getByRole("button", { name: "Utiliser ce point" }),
     ).toBeEnabled();
-  });
+  }
 
-  test("keeps point search and layers sheets mutually exclusive", async () => {
+  test(
+    "keeps point search and layers sheets mutually exclusive",
+    keepsPointSearchAndLayersSheetsMutuallyExclusive,
+  );
+
+  /** Keeps point search and layers sheets mutually exclusive. */
+  async function keepsPointSearchAndLayersSheetsMutuallyExclusive(): Promise<void> {
     const user = userEvent.setup();
     await render(<ControlledToolbar />);
     await user.press(screen.getByTestId("open-point-search"));
@@ -515,20 +608,33 @@ describe("MapToolbar", () => {
 
     expect(screen.queryByTestId("point-search-sheet")).not.toBeOnTheScreen();
     expect(screen.getByTestId("map-layers-sheet")).toBeOnTheScreen();
-  });
+  }
 
   test.each([
     ["loading", "Chargement du référentiel ferroviaire…"],
     ["error", "Référentiel ferroviaire indisponible."],
-  ] as const)("announces the %s search state", async (status, message) => {
+  ] as const)("announces the %s search state", announcesRailwaySearchState);
+
+  /** Catalogue loading and failure must be distinguishable to assistive technology. */ async function announcesRailwaySearchState(
+    status: "error" | "loading",
+    message:
+      | "Chargement du référentiel ferroviaire…"
+      | "Référentiel ferroviaire indisponible.",
+  ): Promise<void> {
     const user = userEvent.setup();
     await render(<ControlledToolbar searchState={{ status }} />);
     await user.press(screen.getByTestId("open-point-search"));
 
     expect(screen.getByText(message)).toBeOnTheScreen();
-  });
+  }
 
-  test("opens and dismisses the two-option railway layer sheet", async () => {
+  test(
+    "opens and dismisses the two-option railway layer sheet",
+    opensAndDismissesTwoOptionRailwayLayerSheet,
+  );
+
+  /** Opens and dismisses the two-option railway layer sheet. */
+  async function opensAndDismissesTwoOptionRailwayLayerSheet(): Promise<void> {
     const user = userEvent.setup();
     await render(<ControlledToolbar />);
     const layersButton = screen.getByRole("button", {
@@ -575,9 +681,15 @@ describe("MapToolbar", () => {
 
     expect(screen.queryByTestId("map-layers-sheet")).not.toBeOnTheScreen();
     expect(layersButton).toBeCollapsed();
-  });
+  }
 
-  test("reports controlled visibility changes with accessible switch state", async () => {
+  test(
+    "reports controlled visibility changes with accessible switch state",
+    reportsControlledVisibilityChangesWithAccessibleSwitchState,
+  );
+
+  /** Reports controlled visibility changes with accessible switch state. */
+  async function reportsControlledVisibilityChangesWithAccessibleSwitchState(): Promise<void> {
     const user = userEvent.setup();
     const onVisibilityChange = jest.fn();
     await render(<ControlledToolbar onVisibilityChange={onVisibilityChange} />);
@@ -597,8 +709,14 @@ describe("MapToolbar", () => {
     await user.press(railwaySwitch);
     await user.press(milestoneSwitch);
 
-    expect(onVisibilityChange).toHaveBeenNthCalledWith(1, "railway", false);
-    expect(onVisibilityChange).toHaveBeenNthCalledWith(2, "milestone", false);
+    expect(onVisibilityChange).toHaveBeenNthCalledWith(1, {
+      layer: "railway",
+      visible: false,
+    });
+    expect(onVisibilityChange).toHaveBeenNthCalledWith(2, {
+      layer: "milestone",
+      visible: false,
+    });
     expect(
       screen.getByRole("switch", { name: "Afficher les voies ferrées" }),
     ).not.toBeChecked();
@@ -607,17 +725,29 @@ describe("MapToolbar", () => {
         name: "Afficher les points kilométriques",
       }),
     ).not.toBeChecked();
-  });
+  }
 
-  test("uses the larger of the prototype offset and the top safe area", async () => {
+  test(
+    "uses the larger of the prototype offset and the top safe area",
+    usesLargerOfPrototypeOffsetAndTopSafeArea,
+  );
+
+  /** Uses the larger of the prototype offset and the top safe area. */
+  async function usesLargerOfPrototypeOffsetAndTopSafeArea(): Promise<void> {
     mockSafeAreaTop = 24;
 
     await render(<ControlledToolbar />);
 
     expect(screen.getByTestId("map-toolbar")).toHaveStyle({ top: 24 });
-  });
+  }
 
-  test("adapts the prototype spacing on narrow screens", async () => {
+  test(
+    "adapts the prototype spacing on narrow screens",
+    adaptsPrototypeSpacingOnNarrowScreens,
+  );
+
+  /** Adapts the prototype spacing on narrow screens. */
+  async function adaptsPrototypeSpacingOnNarrowScreens(): Promise<void> {
     mockWindowWidth = 380;
 
     await render(<ControlledToolbar />);
@@ -630,5 +760,5 @@ describe("MapToolbar", () => {
       "className",
       expect.stringContaining("text-sm"),
     );
-  });
-});
+  }
+}
