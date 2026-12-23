@@ -12,7 +12,13 @@ export interface IconButtonProps extends Omit<ButtonProps, "size"> {
 const IconButton = React.forwardRef<
   React.ComponentRef<typeof Pressable>,
   IconButtonProps
->(function IconButton({ className, size = "control", ...props }, ref) {
+>(renderIconButton);
+
+/** Keep icon-only controls aligned with the application's two button footprints. */
+function renderIconButton(
+  { className, size = "control", ...props }: IconButtonProps,
+  ref: React.ForwardedRef<React.ComponentRef<typeof Pressable>>,
+): React.ReactElement {
   return (
     <Button
       className={`${size === "toolbar" ? "w-14" : "w-12"} ${className ?? ""}`}
@@ -21,7 +27,7 @@ const IconButton = React.forwardRef<
       {...props}
     />
   );
-});
+}
 
 IconButton.displayName = "IconButton";
 

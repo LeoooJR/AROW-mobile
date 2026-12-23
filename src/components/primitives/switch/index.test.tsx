@@ -2,8 +2,17 @@ import { render, screen, userEvent } from "@testing-library/react-native";
 
 import Switch from "@/components/primitives/switch";
 
-describe("Switch", () => {
-  test("exposes checked state and requests the inverse value", async () => {
+describe("Switch", registerSwitchTests);
+
+/** Verify the controlled switch reports accessible state and only requests changes on enabled presses. */
+function registerSwitchTests(): void {
+  test(
+    "exposes checked state and requests the inverse value",
+    exposesCheckedStateAndRequestsInverseValue,
+  );
+
+  /** Exposes checked state and requests the inverse value. */
+  async function exposesCheckedStateAndRequestsInverseValue(): Promise<void> {
     const onValueChange = jest.fn();
     const user = userEvent.setup();
     await render(
@@ -21,10 +30,16 @@ describe("Switch", () => {
 
     await user.press(control);
 
-    expect(onValueChange).toHaveBeenCalledWith(false);
-  });
+    expect(onValueChange).toHaveBeenCalledWith({ checked: false });
+  }
 
-  test("supports unchecked, disabled, and caller-class states", async () => {
+  test(
+    "supports unchecked, disabled, and caller-class states",
+    supportsUncheckedDisabledAndCallerClassStates,
+  );
+
+  /** Supports unchecked, disabled, and caller-class states. */
+  async function supportsUncheckedDisabledAndCallerClassStates(): Promise<void> {
     const onValueChange = jest.fn();
     const user = userEvent.setup();
     await render(
@@ -50,5 +65,5 @@ describe("Switch", () => {
     await user.press(control);
 
     expect(onValueChange).not.toHaveBeenCalled();
-  });
-});
+  }
+}

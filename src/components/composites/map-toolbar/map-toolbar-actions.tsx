@@ -11,17 +11,22 @@ import MapFocusButton from "@/components/composites/map-toolbar/map-focus-button
 import MapLayersButton from "@/components/composites/map-toolbar/map-layers-button";
 import { MAP_TOOLBAR_PALETTES } from "@/components/composites/map-toolbar/map-toolbar-theme";
 import PointSearchButton from "@/components/composites/map-toolbar/point-search-button";
+import type { MapFocusChange } from "@/features/use-map-selection";
 import { resolveColorTheme } from "@/utils/color-theme";
+
+const COMPACT_TOOLBAR_MAX_WIDTH = 380;
+const MIN_TOOLBAR_TOP_INSET = 16;
 
 interface MapToolbarActionsProps {
   readonly layersOpen: boolean;
   readonly mapFocused: boolean;
-  readonly onMapFocusChange: (focused: boolean) => void;
+  readonly onMapFocusChange: (change: MapFocusChange) => void;
   readonly onOpenLayers: () => void;
   readonly onOpenPointSearch: () => void;
   readonly pointSearchOpen: boolean;
 }
 
+/** Keep map focus available even when search and layer controls are hidden. */
 export default function MapToolbarActions({
   layersOpen,
   mapFocused,
@@ -34,18 +39,26 @@ export default function MapToolbarActions({
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const palette = MAP_TOOLBAR_PALETTES[resolveColorTheme(colorScheme)];
-  const compact = width <= 380;
+  const compact = width <= COMPACT_TOOLBAR_MAX_WIDTH;
+  const focusLayout = compact ? "right-3 w-14" : "right-4 w-14";
+  const fullLayout = compact ? "inset-x-3 gap-2" : "inset-x-4 gap-2.5";
+  const layout = mapFocused ? focusLayout : fullLayout;
   const buttonStyle = {
     borderCurve: "continuous",
     boxShadow: `0 4px 12px ${palette.shadow}`,
   } satisfies ViewStyle;
 
+  /** Invert focus when the user presses the toolbar’s focus control. */
+  function toggleMapFocus(): void {
+    onMapFocusChange({ focused: !mapFocused });
+  }
+
   return (
     <View
       aria-label="Recherche cartographique"
-      className={`absolute z-20 flex-row items-start ${mapFocused ? (compact ? "right-3 w-14" : "right-4 w-14") : compact ? "inset-x-3 gap-2" : "inset-x-4 gap-2.5"}`}
+      className={`absolute z-20 flex-row items-start ${layout}`}
       pointerEvents="box-none"
-      style={{ top: Math.max(16, insets.top) }}
+      style={{ top: Math.max(MIN_TOOLBAR_TOP_INSET, insets.top) }}
       testID="map-toolbar"
     >
       {!mapFocused ? (
@@ -69,9 +82,7 @@ export default function MapToolbarActions({
         buttonStyle={buttonStyle}
         focused={mapFocused}
         iconColor={palette.icon}
-        onPress={() => {
-          onMapFocusChange(!mapFocused);
-        }}
+        onPress={toggleMapFocus}
       />
     </View>
   );

@@ -1,5 +1,11 @@
 import { type ReactElement } from "react";
-import { ActivityIndicator, Text, useColorScheme, View } from "react-native";
+import {
+  ActivityIndicator,
+  Text,
+  useColorScheme,
+  View,
+  type PressableStateCallbackType,
+} from "react-native";
 
 import { simulationActionPalette } from "@/components/composites/location-bar/simulation-action-theme";
 import Button from "@/components/primitives/button";
@@ -18,6 +24,7 @@ export interface SimulationActionProps {
   readonly state: SimulationState;
 }
 
+/** Present the action the user can take in the current simulation state. */
 export default function SimulationAction({
   onPress,
   state,
@@ -25,20 +32,35 @@ export default function SimulationAction({
   const palette = simulationActionPalette(useColorScheme());
   const busy = isSimulationBusy(state);
   const stopping = isSimulationStopRequired(state);
-  const label =
-    state.status === "checking"
-      ? "Vérification en cours"
-      : state.status === "starting"
-        ? "Activation en cours"
-        : state.status === "canceling" || state.status === "stopping"
-          ? "Arrêt en cours"
-          : state.status === "running"
-            ? "Arrêter la simulation"
-            : state.status === "error"
-              ? stopping
-                ? "Réessayer l’arrêt"
-                : "Réessayer la simulation"
-              : "Démarrer la simulation";
+  const label = describeSimulationAction(state);
+
+  /** Keep the action icon and label readable as the button changes state. */
+  function renderActionContent({
+    pressed,
+  }: PressableStateCallbackType): ReactElement {
+    const foreground =
+      pressed || busy ? palette.pressedForeground : palette.foreground;
+    const idleIcon = stopping ? (
+      <StopIcon color={foreground} />
+    ) : (
+      <PlayIcon color={foreground} />
+    );
+    return (
+      <>
+        {busy ? (
+          <ActivityIndicator color={foreground} size="small" />
+        ) : (
+          idleIcon
+        )}
+        <Text
+          className="text-sm font-bold leading-[18px]"
+          style={{ color: foreground }}
+        >
+          {label}
+        </Text>
+      </>
+    );
+  }
 
   return (
     <View
@@ -57,28 +79,29 @@ export default function SimulationAction({
         testID="simulation-play-pause"
         variant="accent"
       >
-        {({ pressed }) => {
-          const foreground =
-            pressed || busy ? palette.pressedForeground : palette.foreground;
-          return (
-            <>
-              {busy ? (
-                <ActivityIndicator color={foreground} size="small" />
-              ) : stopping ? (
-                <StopIcon color={foreground} />
-              ) : (
-                <PlayIcon color={foreground} />
-              )}
-              <Text
-                className="text-sm font-bold leading-[18px]"
-                style={{ color: foreground }}
-              >
-                {label}
-              </Text>
-            </>
-          );
-        }}
+        {renderActionContent}
       </Button>
     </View>
   );
+}
+
+/** Match the action label to progress, recovery, or start. */
+function describeSimulationAction(state: SimulationState): string {
+  switch (state.status) {
+    case "checking":
+      return "Vérification en cours";
+    case "starting":
+      return "Activation en cours";
+    case "canceling":
+    case "stopping":
+      return "Arrêt en cours";
+    case "running":
+      return "Arrêter la simulation";
+    case "error":
+      return isSimulationStopRequired(state)
+        ? "Réessayer l’arrêt"
+        : "Réessayer la simulation";
+    default:
+      return "Démarrer la simulation";
+  }
 }

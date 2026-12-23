@@ -10,6 +10,7 @@ interface LocationRowProps {
   readonly onAction?: () => void;
 }
 
+/** Keep location state and its context aligned within the controls. */
 export default function LocationRow({
   action,
   accessibilityLabel,

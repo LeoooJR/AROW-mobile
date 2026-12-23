@@ -13,7 +13,8 @@ internal object SimulationInterruptionNotification {
   private const val NOTIFICATION_ID = 8052
   @Volatile var foreground = false
 
-  fun clear(context: Context) {
+  /** Remove stale interruption feedback when a user starts again or completes cleanup. */
+  fun clear(context: Context): Unit {
     try {
       (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(NOTIFICATION_ID)
     } catch (exception: Exception) {
@@ -21,12 +22,14 @@ internal object SimulationInterruptionNotification {
     }
   }
 
-  fun postIfBackground(context: Context, failure: NativeErrorSnapshot) {
+  /** Use a system notification when in-app feedback is unavailable. */
+  fun postIfBackground(context: Context, failure: NativeErrorSnapshot): Unit {
     if (foreground) return
     post(context, failure)
   }
 
-  fun post(context: Context, failure: NativeErrorSnapshot) {
+  /** Offer a recovery action for an interrupted simulation when Android permits notifications. */
+  fun post(context: Context, failure: NativeErrorSnapshot): Unit {
     try {
       val notifications = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
       if (!notifications.areNotificationsEnabled()) return

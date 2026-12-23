@@ -1,6 +1,7 @@
 import { type PropsWithChildren, type ReactElement } from "react";
 import { Text } from "react-native";
 
+/** Give line-search feedback a stable position while result content changes. */
 export default function LineSearchStatusMessage({
   children,
 }: PropsWithChildren): ReactElement {

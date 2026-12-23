@@ -1,4 +1,4 @@
-# Sourced by the preview and development build entry points.
+# Show the required AVD selector without assuming an attached device.
 show_build_usage() {
   printf '%s\n' \
     "usage: ./script/development/$BUILD_HELPER --device <AVD-name>" \
@@ -9,17 +9,17 @@ show_build_usage() {
     '  --help, -h  Show this help'
 }
 
+# Send build failures to stderr and keep wrapper scripts from reporting success.
 fail() {
   printf '%s\n' "$1" >&2
   exit 1
 }
 
+# Resolve a ready emulator before prebuilding, then launch the chosen build variant.
 build_android() {
   local variant="$1"
   shift
-  local ROOT_DIR DEVICE_NAME="" DEVICE="" DEVICE_ABI ANDROID_SDK_PATH DEVICES
-  local serial state details name detail matches=0
-  local DEVICE_DETAILS=() run_args=()
+  local ROOT_DIR DEVICE_NAME="" DEVICE DEVICE_ABI
   ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
   while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -48,6 +48,18 @@ build_android() {
 
   cd "$ROOT_DIR"
 
+  configure_android_tools
+  DEVICE="$(resolve_ready_emulator "$DEVICE_NAME")"
+  DEVICE_ABI="$(resolve_emulator_abi "$DEVICE")"
+
+  npm run database:check
+  refresh_android_configuration
+  run_android_variant "$variant" "$DEVICE_NAME" "$DEVICE" "$DEVICE_ABI"
+}
+
+# Match the project toolchain before Expo sees the SDK paths.
+configure_android_tools() {
+  local tool ANDROID_SDK_PATH
   for tool in node npm npx android java; do
     command -v "$tool" >/dev/null 2>&1 || fail "$tool is required but was not found on PATH."
   done
@@ -64,18 +76,23 @@ build_android() {
   export ANDROID_SDK_ROOT="$ANDROID_SDK_PATH"
   export PATH="$ANDROID_SDK_PATH/platform-tools:$ANDROID_SDK_PATH/emulator:$PATH"
   command -v adb >/dev/null 2>&1 || fail 'ADB is missing from the installed Android SDK.'
+}
 
+# Reject ambiguous emulator names or a colliding physical device before returning a serial.
+resolve_ready_emulator() {
+  local DEVICE_NAME="$1" DEVICE="" DEVICES
+  local serial state details name detail matches=0
+  local DEVICE_DETAILS=()
   DEVICES="$(adb devices -l)"
   # SDK 57's run:android resolves --device by name rather than ADB serial.
   while read -r serial state details; do
-    [[ "$state" == device ]] || continue
-    if [[ "$serial" == emulator-* ]]; then
-      name="$(adb -s "$serial" emu avd name | tr -d '\r' | sed '/^OK$/d')"
+    if [[ "$state" == device && "$serial" == emulator-* ]]; then
+      name="$(adb -s "$serial" emu avd name </dev/null | tr -d '\r' | sed '/^OK$/d')"
       if [[ "$name" == "$DEVICE_NAME" ]]; then
         matches=$((matches + 1))
         DEVICE="$serial"
       fi
-    else
+    elif [[ "$state" == device ]]; then
       name=""
       read -r -a DEVICE_DETAILS <<< "$details"
       for detail in "${DEVICE_DETAILS[@]+"${DEVICE_DETAILS[@]}"}"; do
@@ -90,19 +107,28 @@ build_android() {
   [[ "$matches" -eq 1 ]] || fail "Several emulators are named $DEVICE_NAME. Stop the duplicate before retrying."
   [[ "$(adb -s "$DEVICE" shell getprop sys.boot_completed | tr -d '\r')" == 1 ]] \
     || fail "Emulator $DEVICE_NAME ($DEVICE) has not finished booting."
+  printf '%s\n' "$DEVICE"
+}
 
+# Build only for an ABI understood by the Android project.
+resolve_emulator_abi() {
+  local DEVICE="$1" DEVICE_ABI
   DEVICE_ABI="$(adb -s "$DEVICE" shell getprop ro.product.cpu.abi | tr -d '\r')"
   case "$DEVICE_ABI" in
     arm64-v8a | armeabi-v7a | x86 | x86_64) ;;
     *) fail "Unsupported emulator architecture: $DEVICE_ABI" ;;
   esac
+  printf '%s\n' "$DEVICE_ABI"
+}
 
-  npm run database:check
-
+# Scope manifest restoration and signal handling to prebuild.
+refresh_android_configuration() (
   # Prebuild rewrites npm launch scripts even with --no-install. Preserve the
   # caller's manifest, including on a failed or interrupted prebuild.
+  local PACKAGE_BACKUP
   PACKAGE_BACKUP="$(mktemp)"
   cp package.json "$PACKAGE_BACKUP"
+  # Preserve the original npm commands if Expo exits before it can restore them.
   restore_package() {
     if [[ -n "$PACKAGE_BACKUP" ]]; then
       if ! cmp -s "$PACKAGE_BACKUP" package.json; then
@@ -118,10 +144,12 @@ build_android() {
   printf 'Refreshing Android configuration for %s...\n' "$DEVICE"
   CI=1 npx --no-install expo prebuild --platform android --no-clean --no-install \
     --skip-dependency-update expo,react,react-native
-  restore_package
-  PACKAGE_BACKUP=""
+)
 
-  run_args=(--variant "$variant" --no-install --device "$DEVICE_NAME")
+# Reuse Metro for debug while release builds carry their own resources.
+run_android_variant() {
+  local variant="$1" DEVICE_NAME="$2" DEVICE="$3" DEVICE_ABI="$4"
+  local run_args=(--variant "$variant" --no-install --device "$DEVICE_NAME")
   if [[ "$variant" == release ]]; then
     run_args+=(--no-bundler)
   fi

@@ -17,14 +17,25 @@ test.each([
   [NaN, undefined],
   [Infinity, undefined],
   [-Infinity, undefined],
-])("normal marker radius at zoom %s is %s dp", (zoom, radius) => {
-  expect(milestoneHitRadius(zoom, false)).toBe(radius);
-  expect(milestoneHitRadius(zoom, true)).toBe(
+])("normal marker radius at zoom %s is %s dp", usesZoomSpecificMarkerRadius);
+
+/** The normal and selected hit targets must use tolerances appropriate to the display band. */ function usesZoomSpecificMarkerRadius(
+  zoom: number,
+  radius: number | undefined,
+): void {
+  expect(milestoneHitRadius(zoom, { selected: false })).toBe(radius);
+  expect(milestoneHitRadius(zoom, { selected: true })).toBe(
     radius === undefined ? undefined : radius + 4,
   );
-});
+}
 
-test("preserves the stable dot anchor and identifies each other band", () => {
+test(
+  "preserves the stable dot anchor and identifies each other band",
+  preservesStableDotAnchorAndIdentifiesEachOtherBand,
+);
+
+/** Preserves the stable dot anchor and identifies each other band. */
+function preservesStableDotAnchorAndIdentifiesEachOtherBand(): void {
   expect(milestoneDotLayerId(1000)).toBe("railway-milestone-dots");
   expect(milestoneDotLayerId(1)).toBe("railway-milestone-dots-1");
-});
+}

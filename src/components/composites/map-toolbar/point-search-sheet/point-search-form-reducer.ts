@@ -51,6 +51,7 @@ export const INITIAL_POINT_SEARCH_FORM_STATE: PointSearchFormState = {
   selection: { stage: "line" },
 };
 
+/** Avoid asking users to choose a section when a line has exactly one. */
 function selectionForLine(line: Railway): PointSearchSelection {
   const section = line.sections.length === 1 ? line.sections[0] : undefined;
   if (section === undefined) {
@@ -60,6 +61,7 @@ function selectionForLine(line: Railway): PointSearchSelection {
   return { line, section, stage: "milestone" };
 }
 
+/** Start milestone entry with the newly selected section. */
 function selectSection(
   state: PointSearchFormState,
   section: RailwaySection,
@@ -79,6 +81,7 @@ function selectSection(
   };
 }
 
+/** Accept a whole pasted reference while keeping typed field parts valid. */
 function changeMilestoneInput(
   state: PointSearchFormState,
   field: "kilometer" | "metric",
@@ -99,6 +102,7 @@ function changeMilestoneInput(
   };
 }
 
+/** Keep a line, section, and milestone input consistent across form transitions. */
 export default function pointSearchFormReducer(
   state: PointSearchFormState,
   action: PointSearchFormAction,
@@ -133,12 +137,14 @@ export default function pointSearchFormReducer(
   }
 }
 
+/** Expose line context only after the user has selected one. */
 export function selectedLine(
   selection: PointSearchSelection,
 ): Railway | undefined {
   return selection.stage === "line" ? undefined : selection.line;
 }
 
+/** Expose section context only once the search can resolve a milestone. */
 export function selectedSection(
   selection: PointSearchSelection,
 ): RailwaySection | undefined {

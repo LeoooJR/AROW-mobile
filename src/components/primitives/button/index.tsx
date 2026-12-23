@@ -16,7 +16,13 @@ export type ButtonProps = React.ComponentPropsWithoutRef<typeof Pressable> &
 const Button = React.forwardRef<
   React.ComponentRef<typeof Pressable>,
   ButtonProps
->(function Button({ className, size, variant, ...props }, ref) {
+>(renderButton);
+
+/** Make application button variants available without losing native Pressable behavior. */
+function renderButton(
+  { className, size, variant, ...props }: ButtonProps,
+  ref: React.ForwardedRef<React.ComponentRef<typeof Pressable>>,
+): React.ReactElement {
   return (
     <Pressable
       className={buttonStyles({ className, size, variant })}
@@ -24,7 +30,7 @@ const Button = React.forwardRef<
       {...props}
     />
   );
-});
+}
 
 Button.displayName = "Button";
 

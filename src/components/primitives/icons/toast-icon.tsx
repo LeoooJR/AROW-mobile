@@ -1,3 +1,4 @@
+import type { ReactElement } from "react";
 import Svg, { Path } from "react-native-svg";
 
 import type { IconProps } from "@/components/primitives/icons/icon-props";
@@ -16,7 +17,11 @@ const paths = {
   close: "m6 6 12 12M18 6 6 18",
 } as const;
 
-export default function ToastIcon({ kind, color }: ToastIconProps) {
+/** Give feedback states a graphical cue alongside their text. */
+export default function ToastIcon({
+  kind,
+  color,
+}: ToastIconProps): ReactElement {
   const size = kind === "close" ? 18 : 20;
   return (
     <Svg height={size} viewBox="0 0 24 24" width={size}>

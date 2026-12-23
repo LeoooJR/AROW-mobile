@@ -44,8 +44,17 @@ function changeInput(
   });
 }
 
-describe("point search form reducer", () => {
-  test("updates the query without changing the workflow selection", () => {
+describe("point search form reducer", registerPointSearchFormReducerTests);
+
+/** Exercise railway search transitions independently from the controls. */
+function registerPointSearchFormReducerTests(): void {
+  test(
+    "updates the query without changing the workflow selection",
+    updatesQueryWithoutChangingWorkflowSelection,
+  );
+
+  /** Updates the query without changing the workflow selection. */
+  function updatesQueryWithoutChangingWorkflowSelection(): void {
     const state = pointSearchFormReducer(INITIAL_POINT_SEARCH_FORM_STATE, {
       query: "893000",
       type: "query-changed",
@@ -55,9 +64,15 @@ describe("point search form reducer", () => {
       ...INITIAL_POINT_SEARCH_FORM_STATE,
       query: "893000",
     });
-  });
+  }
 
-  test("auto-selects a sole section and clears milestone input", () => {
+  test(
+    "auto-selects a sole section and clears milestone input",
+    autoSelectsSoleSectionAndClearsMilestoneInput,
+  );
+
+  /** Auto-selects a sole section and clears milestone input. */
+  function autoSelectsSoleSectionAndClearsMilestoneInput(): void {
     const line = createLine([1]);
     const section = firstSection(line);
     const stateWithInput = changeInput(
@@ -78,9 +93,15 @@ describe("point search form reducer", () => {
     });
     expect(selectedLine(state.selection)).toBe(line);
     expect(selectedSection(state.selection)).toBe(section);
-  });
+  }
 
-  test("requires an explicit choice when a line has multiple sections", () => {
+  test(
+    "requires an explicit choice when a line has multiple sections",
+    requiresExplicitChoiceWhenLineHasMultipleSections,
+  );
+
+  /** Requires an explicit choice when a line has multiple sections. */
+  function requiresExplicitChoiceWhenLineHasMultipleSections(): void {
     const line = createLine([1, 2]);
     const state = pointSearchFormReducer(INITIAL_POINT_SEARCH_FORM_STATE, {
       line,
@@ -89,9 +110,15 @@ describe("point search form reducer", () => {
 
     expect(state.selection).toEqual({ line, stage: "section" });
     expect(selectedSection(state.selection)).toBeUndefined();
-  });
+  }
 
-  test("selects a section and clears existing milestone input", () => {
+  test(
+    "selects a section and clears existing milestone input",
+    selectsSectionAndClearsExistingMilestoneInput,
+  );
+
+  /** Selects a section and clears existing milestone input. */
+  function selectsSectionAndClearsExistingMilestoneInput(): void {
     const line = createLine([1, 2]);
     const sections = line.sections;
     const lineState = pointSearchFormReducer(INITIAL_POINT_SEARCH_FORM_STATE, {
@@ -110,18 +137,30 @@ describe("point search form reducer", () => {
       section: sections[1],
       stage: "milestone",
     });
-  });
+  }
 
-  test("ignores section selection before a line is selected", () => {
+  test(
+    "ignores section selection before a line is selected",
+    ignoresSectionSelectionBeforeLineIsSelected,
+  );
+
+  /** Ignores section selection before a line is selected. */
+  function ignoresSectionSelectionBeforeLineIsSelected(): void {
     const state = pointSearchFormReducer(INITIAL_POINT_SEARCH_FORM_STATE, {
       section: firstSection(createLine([1])),
       type: "section-selected",
     });
 
     expect(state).toBe(INITIAL_POINT_SEARCH_FORM_STATE);
-  });
+  }
 
-  test("resets selections and inputs while preserving the query", () => {
+  test(
+    "resets selections and inputs while preserving the query",
+    resetsSelectionsAndInputsWhilePreservingQuery,
+  );
+
+  /** Resets selections and inputs while preserving the query. */
+  function resetsSelectionsAndInputsWhilePreservingQuery(): void {
     const line = createLine([1]);
     let state = pointSearchFormReducer(INITIAL_POINT_SEARCH_FORM_STATE, {
       query: "893000",
@@ -136,9 +175,15 @@ describe("point search form reducer", () => {
       query: "893000",
       selection: { stage: "line" },
     });
-  });
+  }
 
-  test("steps both fields from the first recorded PK in a single action", () => {
+  test(
+    "steps both fields from the first recorded PK in a single action",
+    stepsBothFieldsFromFirstRecordedPKInSingleAction,
+  );
+
+  /** Steps both fields from the first recorded PK in a single action. */
+  function stepsBothFieldsFromFirstRecordedPKInSingleAction(): void {
     const line = new Railway({
       code: "893000",
       name: "Fixture line",
@@ -169,9 +214,15 @@ describe("point search form reducer", () => {
       direction: 1,
     });
     expect(next.input).toEqual({ kilometer: "500", metric: "752" });
-  });
+  }
 
-  test("sanitizes individual milestone fields", () => {
+  test(
+    "sanitizes individual milestone fields",
+    sanitizesIndividualMilestoneFields,
+  );
+
+  /** Sanitizes individual milestone fields. */
+  function sanitizesIndividualMilestoneFields(): void {
     let state = changeInput(
       INITIAL_POINT_SEARCH_FORM_STATE,
       "kilometer",
@@ -180,18 +231,22 @@ describe("point search form reducer", () => {
     state = changeInput(state, "metric", "0a001");
 
     expect(state.input).toEqual({ kilometer: "509", metric: "000" });
-  });
+  }
 
   test.each(["509+000", "PK 509+000"])(
     "populates both milestone fields from pasted value %s",
-    (value) => {
-      const state = changeInput(
-        INITIAL_POINT_SEARCH_FORM_STATE,
-        "kilometer",
-        value,
-      );
-
-      expect(state.input).toEqual({ kilometer: "509", metric: "000" });
-    },
+    preservesPastedKilometerAndMetric,
   );
-});
+
+  /** A full pasted railway reference must populate both components as one value. */ function preservesPastedKilometerAndMetric(
+    value: string,
+  ): void {
+    const state = changeInput(
+      INITIAL_POINT_SEARCH_FORM_STATE,
+      "kilometer",
+      value,
+    );
+
+    expect(state.input).toEqual({ kilometer: "509", metric: "000" });
+  }
+}

@@ -234,8 +234,17 @@ jest.mock("@/components/composites/map-toolbar", () => {
   };
 });
 
-describe("Index map feature selection", () => {
-  test("prepares a map point without starting and retains the card until explicit closure", async () => {
+describe("Index map feature selection", registerIndexMapFeatureSelectionTests);
+
+/** Cover route-owned navigation between browsed features and prepared simulation targets. */
+function registerIndexMapFeatureSelectionTests(): void {
+  test(
+    "prepares a map point without starting and retains the card until explicit closure",
+    preparesMapPointWithoutStartingAndRetainsCardUntilExplicitClosure,
+  );
+
+  /** Prepares a map point without starting and retains the card until explicit closure. */
+  async function preparesMapPointWithoutStartingAndRetainsCardUntilExplicitClosure(): Promise<void> {
     const user = userEvent.setup();
     await render(<Index />);
     await user.press(
@@ -267,9 +276,15 @@ describe("Index map feature selection", () => {
     expect(
       screen.queryByRole("button", { name: "Action de simulation" }),
     ).toBeNull();
-  });
+  }
 
-  test("cannot prepare a different target while running and keeps Stop usable", async () => {
+  test(
+    "cannot prepare a different target while running and keeps Stop usable",
+    cannotPrepareDifferentTargetWhileRunningAndKeepsStopUsable,
+  );
+
+  /** Cannot prepare a different target while running and keeps Stop usable. */
+  async function cannotPrepareDifferentTargetWhileRunningAndKeepsStopUsable(): Promise<void> {
     mockSimulationState = {
       status: "running",
       position: {
@@ -300,8 +315,14 @@ describe("Index map feature selection", () => {
       screen.getByRole("button", { name: "Action de simulation" }),
     );
     expect(mockStopSimulation).toHaveBeenCalledTimes(1);
-  });
-  test("keeps details above a location bar that grows with enlarged text", async () => {
+  }
+  test(
+    "keeps details above a location bar that grows with enlarged text",
+    keepsDetailsAboveLocationBarThatGrowsWithEnlargedText,
+  );
+
+  /** Keeps details above a location bar that grows with enlarged text. */
+  async function keepsDetailsAboveLocationBarThatGrowsWithEnlargedText(): Promise<void> {
     mockFindBounds.mockClear();
     const user = userEvent.setup();
     await render(<Index />);
@@ -321,10 +342,14 @@ describe("Index map feature selection", () => {
       bottom: 166,
     });
     expect(mockFindBounds).toHaveBeenCalledTimes(1);
-  });
+  }
   test.each(["loading", "error", "ready"] as const)(
     "only supplies a loading-error callback during startup (%s)",
-    async (status) => {
+
+    /** Only initial loading may transition the startup route to its error screen. */
+    async function reportsMapLoadFailuresDuringStartup(
+      status: "ready" | "error" | "loading",
+    ): Promise<void> {
       const onFailure = jest.fn();
       await render(
         <AppStartupContext.Provider
@@ -343,16 +368,33 @@ describe("Index map feature selection", () => {
       }
     },
   );
-  afterEach(() => jest.restoreAllMocks());
-  test("does not mount the native map before both railway assets load", async () => {
+  afterEach(restoreRouteSpies);
+
+  /** Leave native and map providers unchanged after the route case. */
+  function restoreRouteSpies(): void {
+    jest.restoreAllMocks();
+  }
+  test(
+    "does not mount the native map before both railway assets load",
+    doesNotMountNativeMapBeforeBothRailwayAssetsLoad,
+  );
+
+  /** Does not mount the native map before both railway assets load. */
+  async function doesNotMountNativeMapBeforeBothRailwayAssetsLoad(): Promise<void> {
     jest.mocked(useAssets).mockReturnValue([undefined, undefined]);
     await render(<Index />);
     expect(screen.queryByTestId("mock-map")).toBeNull();
     expect(
       screen.queryByRole("button", { name: "Choisir une ligne test" }),
     ).toBeNull();
-  });
-  test("reports railway asset errors to startup", async () => {
+  }
+  test(
+    "reports railway asset errors to startup",
+    reportsRailwayAssetErrorsToStartup,
+  );
+
+  /** Reports railway asset errors to startup. */
+  async function reportsRailwayAssetErrorsToStartup(): Promise<void> {
     jest
       .mocked(useAssets)
       .mockReturnValue([undefined, new Error("missing asset")]);
@@ -365,19 +407,28 @@ describe("Index map feature selection", () => {
       </AppStartupContext.Provider>,
     );
     expect(onFailure).toHaveBeenCalledTimes(1);
-  });
-  beforeEach(() => {
+  }
+  beforeEach(prepareMapRouteFixtures);
+
+  /** Restore the baseline railway assets, location, and simulation state for each route scenario. */
+  function prepareMapRouteFixtures(): void {
     mockFindNeighbours.mockReset().mockResolvedValue(undefined);
     if (defaultRailwayAssets)
       jest.mocked(useAssets).mockReturnValue(defaultRailwayAssets);
     mockSimulationState = { status: "idle" };
     mockStartSimulation.mockReset();
     mockStopSimulation.mockReset();
-  });
+  }
 
-  test.each([false, true])(
-    "neighbour browsing clears the pending Start target and preserves running simulation (%s)",
-    async (running) => {
+  test.each([{ running: false }, { running: true }])(
+    "neighbour browsing clears the pending Start target and preserves running simulation ($running)",
+
+    /** A navigation result may clear a prepared target while retaining control over a running simulation. */
+    async function keepsAppliedSimulationWhenBrowsingNeighbours({
+      running,
+    }: {
+      readonly running: boolean;
+    }): Promise<void> {
       const next = new RecordedMilestone({
         id: new MilestoneId(new RailwaySectionId("893000", 1), 510000),
         label: "510+000",
@@ -430,7 +481,13 @@ describe("Index map feature selection", () => {
     },
   );
 
-  test("shows, replaces, and closes shared feature details", async () => {
+  test(
+    "shows, replaces, and closes shared feature details",
+    showsReplacesAndClosesSharedFeatureDetails,
+  );
+
+  /** Shows, replaces, and closes shared feature details. */
+  async function showsReplacesAndClosesSharedFeatureDetails(): Promise<void> {
     const user = userEvent.setup();
     await render(<Index />);
 
@@ -473,9 +530,15 @@ describe("Index map feature selection", () => {
 
     expect(screen.queryByTestId("map-feature-details-card")).toBeNull();
     expect(screen.getByText("Aucun élément")).toBeOnTheScreen();
-  });
+  }
 
-  test("starts from a searched milestone and keeps stop available while exploring", async () => {
+  test(
+    "starts from a searched milestone and keeps stop available while exploring",
+    startsFromSearchedMilestoneAndKeepsStopAvailableWhileExploring,
+  );
+
+  /** Starts from a searched milestone and keeps stop available while exploring. */
+  async function startsFromSearchedMilestoneAndKeepsStopAvailableWhileExploring(): Promise<void> {
     const user = userEvent.setup();
     const view = await render(<Index />);
     await user.press(
@@ -508,5 +571,5 @@ describe("Index map feature selection", () => {
       screen.getByRole("button", { name: "Action de simulation" }),
     );
     expect(mockStopSimulation).toHaveBeenCalledTimes(1);
-  });
-});
+  }
+}

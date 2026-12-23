@@ -15,7 +15,13 @@ jest.mock(
     },
   }),
 );
-test("loads native simulation operations without notification preparation", async () => {
+test(
+  "loads native simulation operations without notification preparation",
+  loadsNativeSimulationOperationsWithoutNotificationPreparation,
+);
+
+/** Loads native simulation operations without notification preparation. */
+async function loadsNativeSimulationOperationsWithoutNotificationPreparation(): Promise<void> {
   // Expo's Jest transform fixes EXPO_OS to the selected preset at compile time.
   if (Platform.OS !== "android") {
     await expect(getMockLocationExecutor()).rejects.toThrow(
@@ -28,4 +34,4 @@ test("loads native simulation operations without notification preparation", asyn
   expect(executor.start).toBe(nativeExecutor.start);
   expect(executor.stop).toBe(nativeExecutor.stop);
   expect(executor).not.toHaveProperty("prepareNotifications");
-});
+}

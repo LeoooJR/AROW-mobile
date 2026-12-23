@@ -7,6 +7,7 @@ interface PointSearchStepHeaderProps {
   readonly step: Step;
 }
 
+/** Expose the sequence and status of each railway search step. */
 export default function PointSearchStepHeader({
   step,
 }: PointSearchStepHeaderProps): ReactElement {

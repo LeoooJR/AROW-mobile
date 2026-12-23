@@ -8,6 +8,11 @@ import { MAP_FEATURE_DETAILS_PALETTES } from "@/components/composites/map-featur
 import Card from "@/components/primitives/card";
 import { resolveColorTheme } from "@/utils/color-theme";
 
+const DEFAULT_DETAILS_OFFSET = 86;
+const MIN_DETAILS_BOTTOM_INSET = 10;
+const DETAILS_VERTICAL_CLEARANCE = 96;
+const MIN_DETAILS_HEIGHT = 96;
+
 export interface MapFeatureDetailsFrameProps {
   readonly footer?: ReactNode;
   readonly bottomOffset?: number;
@@ -18,6 +23,7 @@ export interface MapFeatureDetailsFrameProps {
   readonly showSimulationAction?: boolean;
 }
 
+/** Give selected-feature cards a shared expandable, dismissible surface. */
 export default function MapFeatureDetailsFrame({
   footer,
   bottomOffset,
@@ -27,15 +33,16 @@ export default function MapFeatureDetailsFrame({
   onClose,
   showSimulationAction = false,
 }: MapFeatureDetailsFrameProps): ReactElement {
-  const [expanded, setExpanded] = useState(true);
+  const [details, setDetails] = useState<"expanded" | "collapsed">("expanded");
+  const expanded = details === "expanded";
   const colorScheme = useColorScheme();
   const insets = useSafeAreaInsets();
   const palette = MAP_FEATURE_DETAILS_PALETTES[resolveColorTheme(colorScheme)];
   const { height } = useWindowDimensions();
   const bottom =
     bottomOffset ??
-    86 +
-      Math.max(10, insets.bottom) +
+    DEFAULT_DETAILS_OFFSET +
+      Math.max(MIN_DETAILS_BOTTOM_INSET, insets.bottom) +
       (showSimulationAction ? SIMULATION_ACTION_OCCUPIED_HEIGHT : 0);
 
   return (
@@ -46,14 +53,17 @@ export default function MapFeatureDetailsFrame({
       style={{
         borderCurve: "continuous",
         bottom,
-        maxHeight: Math.max(96, height - bottom - insets.top - 96),
+        maxHeight: Math.max(
+          MIN_DETAILS_HEIGHT,
+          height - bottom - insets.top - DETAILS_VERTICAL_CLEARANCE,
+        ),
         boxShadow: palette.shadow,
       }}
       testID="map-feature-details-card"
     >
       <MapFeatureDetailsHeader
         expanded={expanded}
-        onToggle={() => setExpanded((value) => !value)}
+        onToggle={toggleDetails}
         eyebrow={eyebrow}
         iconColor={palette.icon}
         onClose={onClose}
@@ -70,4 +80,14 @@ export default function MapFeatureDetailsFrame({
       {footer}
     </Card>
   );
+
+  /** Collapse the metadata while retaining the selected feature's header and actions. */
+  function toggleDetails(): void {
+    setDetails(invertExpansion);
+
+    /** Apply each press to the most recently queued expansion state. */
+    function invertExpansion(current: typeof details): typeof details {
+      return current === "expanded" ? "collapsed" : "expanded";
+    }
+  }
 }

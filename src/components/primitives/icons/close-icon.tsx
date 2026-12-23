@@ -5,6 +5,7 @@ import type { IconProps } from "@/components/primitives/icons/icon-props";
 
 export type CloseIconProps = IconProps;
 
+/** Give dismiss controls a consistent glyph while their buttons supply the accessible label. */
 export default function CloseIcon({ color }: CloseIconProps): ReactElement {
   return (
     <Svg height={22} viewBox="0 0 24 24" width={22}>

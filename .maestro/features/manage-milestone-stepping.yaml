@@ -73,11 +73,16 @@ onFlowComplete:
     timeout: 15000
 - tapOn:
     id: "kilometer-increase"
+# Place the Android caret after all three digits before sending backspaces.
 - tapOn:
     id: "milestone-metric-input"
-- eraseText
+    point: "95%,50%"
+- eraseText: 3
 - inputText: "000"
 - hideKeyboard
+- assertVisible:
+    id: "milestone-metric-input"
+    text: "000"
 - extendedWaitUntil:
     visible: "Point résolu"
     timeout: 15000
@@ -110,23 +115,35 @@ onFlowComplete:
 # 510+700 plus one kilometer would exceed the section's 511+600 maximum.
 - tapOn:
     id: "milestone-kilometer-input"
-- eraseText
+    point: "95%,50%"
+- eraseText: 3
 - inputText: "510"
 - hideKeyboard
+- assertVisible:
+    id: "milestone-kilometer-input"
+    text: "510"
 - tapOn:
     id: "milestone-metric-input"
-- eraseText
+    point: "95%,50%"
+- eraseText: 3
 - inputText: "700"
 - hideKeyboard
+- assertVisible:
+    id: "milestone-metric-input"
+    text: "700"
 - assertVisible:
     id: "kilometer-increase"
     enabled: false
 # Landing exactly on the full upper bound remains possible.
 - tapOn:
     id: "milestone-metric-input"
-- eraseText
+    point: "95%,50%"
+- eraseText: 3
 - inputText: "600"
 - hideKeyboard
+- assertVisible:
+    id: "milestone-metric-input"
+    text: "600"
 - assertVisible:
     id: "kilometer-increase"
     enabled: true

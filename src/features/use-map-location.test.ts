@@ -46,30 +46,45 @@ const position = {
   longitude: 4.85933,
 };
 
-describe("useMapLocation", () => {
-  test("clean runtime interruption releases target preparation and retries the device reader once", async () => {
+describe("useMapLocation", registerUseMapLocationTests);
+
+/** Check the route's location and simulation decisions without a physical positioning source. */
+function registerUseMapLocationTests(): void {
+  test(
+    "clean runtime interruption releases target preparation and retries the device reader once",
+    cleanRuntimeInterruptionReleasesTargetPreparationAndRetriesDeviceReaderOnce,
+  );
+
+  /** Clean runtime interruption releases target preparation and retries the device reader once. */
+  async function cleanRuntimeInterruptionReleasesTargetPreparationAndRetriesDeviceReaderOnce(): Promise<void> {
     mockSimulation = { status: "running", position };
-    const { result, rerender } = await renderHook(() =>
-      useMapLocation(milestone),
-    );
+    const { result, rerender } = await renderHook(useMapLocation, {
+      initialProps: milestone,
+    });
     mockSimulation = {
       status: "error",
       code: "LOCATION_SERVICES_DISABLED",
       origin: "reconciliation",
       mayBeActive: false,
     };
-    await rerender(undefined);
+    await rerender(milestone);
     expect(result.current.canSelectSimulationTarget).toBe(true);
     expect(mockRetry).toHaveBeenCalledTimes(1);
     expect(mockStart).not.toHaveBeenCalled();
-    await act(async () => result.current.onSimulationPress());
+    await act(result.current.onSimulationPress);
     expect(mockStart).toHaveBeenCalledWith(milestone);
     expect(mockStop).not.toHaveBeenCalled();
-    await rerender(undefined);
+    await rerender(milestone);
     expect(mockRetry).toHaveBeenCalledTimes(1);
-  });
+  }
 
-  test("runtime cleanup failure blocks target changes and retains retry-stop", async () => {
+  test(
+    "runtime cleanup failure blocks target changes and retains retry-stop",
+    runtimeCleanupFailureBlocksTargetChangesAndRetainsRetryStop,
+  );
+
+  /** Runtime cleanup failure blocks target changes and retains retry-stop. */
+  async function runtimeCleanupFailureBlocksTargetChangesAndRetainsRetryStop(): Promise<void> {
     mockSimulation = {
       status: "error",
       code: "CLEANUP_FAILED",
@@ -77,96 +92,127 @@ describe("useMapLocation", () => {
       mayBeActive: true,
       position,
     };
-    const { result } = await renderHook(() => useMapLocation());
+    const { result } = await renderHook(useMapLocation);
     expect(result.current.canSelectSimulationTarget).toBe(false);
     expect(result.current.showSimulationAction).toBe(true);
-    await act(async () => result.current.onSimulationPress());
+    await act(result.current.onSimulationPress);
     expect(mockStop).toHaveBeenCalledTimes(1);
     expect(mockStart).not.toHaveBeenCalled();
-  });
+  }
 
-  test.each<[SimulationState, boolean]>([
-    [{ status: "idle" }, true],
-    [{ status: "checking" }, false],
-    [{ status: "starting" }, false],
-    [{ status: "canceling" }, false],
-    [{ status: "running", position }, false],
-    [{ status: "stopping", position }, false],
-    [
-      { status: "error", code: "DENIED", origin: "start", mayBeActive: false },
-      true,
-    ],
-    [
-      { status: "error", code: "UNKNOWN", origin: "start", mayBeActive: true },
-      false,
-    ],
-    [
-      {
+  interface TargetAvailabilityCase {
+    readonly simulation: SimulationState;
+    readonly allowed: boolean;
+  }
+
+  test.each([
+    { simulation: { status: "idle" }, allowed: true },
+    { simulation: { status: "checking" }, allowed: false },
+    { simulation: { status: "starting" }, allowed: false },
+    { simulation: { status: "canceling" }, allowed: false },
+    { simulation: { status: "running", position }, allowed: false },
+    { simulation: { status: "stopping", position }, allowed: false },
+    {
+      simulation: {
         status: "error",
-        code: "UNKNOWN",
-        origin: "cleanup",
+        code: "DENIED",
+        origin: "start",
         mayBeActive: false,
       },
-      false,
-    ],
-    [
-      {
-        status: "error",
-        code: "UNKNOWN",
-        origin: "cleanup",
-        mayBeActive: true,
-      },
-      false,
-    ],
-    [
-      {
-        status: "error",
-        code: "UNKNOWN",
-        origin: "reconciliation",
-        mayBeActive: false,
-      },
-      false,
-    ],
-    [
-      {
-        status: "error",
-        code: "UNKNOWN",
-        origin: "reconciliation",
-        mayBeActive: true,
-      },
-      false,
-    ],
-  ])(
-    "target preparation permission for %p is %s",
-    async (simulation, allowed) => {
-      mockSimulation = simulation;
-      const { result } = await renderHook(() => useMapLocation(milestone));
-      expect(result.current.canSelectSimulationTarget).toBe(allowed);
-      expect(mockStart).not.toHaveBeenCalled();
-      expect(mockStop).not.toHaveBeenCalled();
+      allowed: true,
     },
+    {
+      simulation: {
+        status: "error",
+        code: "UNKNOWN",
+        origin: "start",
+        mayBeActive: true,
+      },
+      allowed: false,
+    },
+    {
+      simulation: {
+        status: "error",
+        code: "UNKNOWN",
+        origin: "cleanup",
+        mayBeActive: false,
+      },
+      allowed: false,
+    },
+    {
+      simulation: {
+        status: "error",
+        code: "UNKNOWN",
+        origin: "cleanup",
+        mayBeActive: true,
+      },
+      allowed: false,
+    },
+    {
+      simulation: {
+        status: "error",
+        code: "UNKNOWN",
+        origin: "reconciliation",
+        mayBeActive: false,
+      },
+      allowed: false,
+    },
+    {
+      simulation: {
+        status: "error",
+        code: "UNKNOWN",
+        origin: "reconciliation",
+        mayBeActive: true,
+      },
+      allowed: false,
+    },
+  ] satisfies readonly TargetAvailabilityCase[])(
+    "target preparation permission for $simulation is $allowed",
+    gatesTargetPreparationBySimulationState,
   );
-  beforeEach(() => {
+
+  /** Only a simulator that can accept another target should allow a new point to be prepared. */
+  async function gatesTargetPreparationBySimulationState({
+    simulation,
+    allowed,
+  }: TargetAvailabilityCase): Promise<void> {
+    mockSimulation = simulation;
+    const { result } = await renderHook(useMapLocation, {
+      initialProps: milestone,
+    });
+    expect(result.current.canSelectSimulationTarget).toBe(allowed);
+    expect(mockStart).not.toHaveBeenCalled();
+    expect(mockStop).not.toHaveBeenCalled();
+  }
+  beforeEach(prepareLocationRecoveryBaseline);
+
+  /** Begin each map-location case with an idle simulator and an unanswered location prompt. */
+  function prepareLocationRecoveryBaseline(): void {
     jest.clearAllMocks();
     mockSimulation = { status: "idle" };
     mockRealLocation = { status: "permissionRequired" };
-  });
+  }
 
-  test("starts only a prepared milestone and keeps stop after selection closes", async () => {
-    const { result, rerender } = await renderHook(
-      ({ selected }: { selected?: Milestone }) => useMapLocation(selected),
-      { initialProps: { selected: milestone } },
-    );
-    await act(async () => result.current.onSimulationPress());
+  test(
+    "starts only a prepared milestone and keeps stop after selection closes",
+    startsOnlyPreparedMilestoneAndKeepsStopAfterSelectionCloses,
+  );
+
+  /** Starts only a prepared milestone and keeps stop after selection closes. */
+  async function startsOnlyPreparedMilestoneAndKeepsStopAfterSelectionCloses(): Promise<void> {
+    const { result, rerender } = await renderHook(useMapLocation, {
+      initialProps: milestone,
+    });
+    await act(result.current.onSimulationPress);
     expect(mockStart).toHaveBeenCalledWith(milestone);
 
     mockSimulation = { position, status: "running" };
-    await rerender({ selected: undefined });
+    await rerender(undefined);
     expect(result.current.showSimulationAction).toBe(true);
     expect(result.current.currentLocation).toEqual(position);
-    await act(async () => result.current.onSimulationPress());
+    await act(result.current.onSimulationPress);
     expect(mockStop).toHaveBeenCalledTimes(1);
-  });
+  }
 
   test.each([
     [{ status: "permissionRequired" }, mockRequestAccess],
@@ -178,7 +224,7 @@ describe("useMapLocation", () => {
     "uses the real-location action for %s when stopped or recovering simulation permission",
     async (realLocation, expectedAction) => {
       mockRealLocation = realLocation;
-      const { result, rerender } = await renderHook(() => useMapLocation());
+      const { result, rerender } = await renderHook(useMapLocation);
       await act(async () => result.current.onLocationAction?.());
       expect(expectedAction).toHaveBeenCalledTimes(1);
 
@@ -199,7 +245,13 @@ describe("useMapLocation", () => {
     },
   );
 
-  test("does not request permission while real-location permission is being checked", async () => {
+  test(
+    "does not request permission while real-location permission is being checked",
+    doesNotRequestPermissionWhileRealLocationPermissionIsBeingChecked,
+  );
+
+  /** Does not request permission while real-location permission is being checked. */
+  async function doesNotRequestPermissionWhileRealLocationPermissionIsBeingChecked(): Promise<void> {
     mockRealLocation = { status: "checking" };
     mockSimulation = {
       code: "LOCATION_PERMISSION_REQUIRED",
@@ -207,20 +259,26 @@ describe("useMapLocation", () => {
       origin: "reconciliation",
       status: "error",
     };
-    const { result } = await renderHook(() => useMapLocation());
+    const { result } = await renderHook(useMapLocation);
     expect(result.current.onLocationAction).toBeUndefined();
-  });
+  }
 
-  test("does not offer recovery for unrelated simulation errors", async () => {
+  test(
+    "does not offer recovery for unrelated simulation errors",
+    doesNotOfferRecoveryForUnrelatedSimulationErrors,
+  );
+
+  /** Does not offer recovery for unrelated simulation errors. */
+  async function doesNotOfferRecoveryForUnrelatedSimulationErrors(): Promise<void> {
     mockSimulation = {
       code: "MOCK_PROVIDER_NOT_SELECTED",
       mayBeActive: false,
       origin: "reconciliation",
       status: "error",
     };
-    const { result } = await renderHook(() => useMapLocation());
+    const { result } = await renderHook(useMapLocation);
     expect(result.current.onLocationAction).toBeUndefined();
-  });
+  }
 
   test.each([
     [{ status: "connected", position }, "Connectée"],
@@ -260,41 +318,60 @@ describe("useMapLocation", () => {
     },
   );
 
-  test("does not dismiss cleanup errors when the card closes", async () => {
+  test(
+    "does not dismiss cleanup errors when the card closes",
+    doesNotDismissCleanupErrorsWhenCardCloses,
+  );
+
+  /** Does not dismiss cleanup errors when the card closes. */
+  async function doesNotDismissCleanupErrorsWhenCardCloses(): Promise<void> {
     mockSimulation = {
       code: "CLEANUP_FAILED",
       mayBeActive: false,
       origin: "cleanup",
       status: "error",
     };
-    const { result } = await renderHook(() => useMapLocation());
+    const { result } = await renderHook(useMapLocation);
     expect(result.current.showSimulationAction).toBe(true);
     expect(result.current.simulation.status).toBe("error");
     expect(mockDismissStartError).not.toHaveBeenCalled();
-    await act(async () => result.current.onSimulationPress());
+    await act(result.current.onSimulationPress);
     expect(mockStop).toHaveBeenCalledTimes(1);
-  });
+  }
 
   test.each([{ status: "canceling" }, { status: "stopping" }] as const)(
     "keeps the stop control visible without a selected card while %s",
-    async (simulation) => {
+
+    /** The simulation owns its cleanup controls independently of the selected card. */
+    async function keepsStopVisibleDuringCancellation(
+      simulation: Extract<
+        SimulationState,
+        { readonly status: "canceling" | "stopping" }
+      >,
+    ): Promise<void> {
       mockSimulation = simulation;
-      const { result } = await renderHook(() => useMapLocation());
+      const { result } = await renderHook(useMapLocation);
       expect(result.current.showSimulationAction).toBe(true);
-      await act(async () => result.current.onSimulationPress());
+      await act(result.current.onSimulationPress);
       expect(mockStop).toHaveBeenCalledTimes(1);
       expect(mockStart).not.toHaveBeenCalled();
     },
   );
 
-  test("refreshes real location once after a running simulation stops", async () => {
+  test(
+    "refreshes real location once after a running simulation stops",
+    refreshesRealLocationOnceAfterRunningSimulationStops,
+  );
+
+  /** Refreshes real location once after a running simulation stops. */
+  async function refreshesRealLocationOnceAfterRunningSimulationStops(): Promise<void> {
     mockSimulation = { position, status: "running" };
-    const { result, rerender } = await renderHook(() => useMapLocation());
+    const { result, rerender } = await renderHook(useMapLocation);
     mockSimulation = { status: "idle" };
     await rerender(undefined);
     expect(mockRetry).toHaveBeenCalledTimes(1);
     await rerender(undefined);
     expect(mockRetry).toHaveBeenCalledTimes(1);
     expect(result.current.showSimulationAction).toBe(false);
-  });
-});
+  }
+}

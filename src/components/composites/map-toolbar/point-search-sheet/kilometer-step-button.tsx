@@ -1,3 +1,4 @@
+import type { ReactElement } from "react";
 import { useColorScheme } from "react-native";
 import PlusMinusIcon from "@/components/primitives/icons/plus-minus-icon";
 import IconButton from "@/components/primitives/icon-button";
@@ -8,11 +9,12 @@ export interface KilometerStepButtonProps {
   readonly onPress: () => void;
 }
 
+/** Make one valid kilometer step available without bypassing the section range. */
 export default function KilometerStepButton({
   increase = false,
   disabled,
   onPress,
-}: KilometerStepButtonProps) {
+}: KilometerStepButtonProps): ReactElement {
   const color = useColorScheme() === "dark" ? "#FAF9F6" : "#0A0A0A";
   return (
     <IconButton

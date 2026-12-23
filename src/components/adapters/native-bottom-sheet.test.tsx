@@ -1,48 +1,86 @@
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react-native";
+import type {
+  BottomSheet,
+  BottomSheetMethods,
+} from "@expo/ui/community/bottom-sheet";
+import type {
+  ComponentProps,
+  PropsWithChildren,
+  ReactElement,
+  Ref,
+} from "react";
+import { fireEvent, render, screen } from "@testing-library/react-native";
+import { waitForMockCalls } from "@/tests/wait-for-mock-calls";
 import { Text, View } from "react-native";
 
 import NativeBottomSheet from "./native-bottom-sheet";
 
 const mockExpand = jest.fn();
 
-jest.mock("@expo/ui/community/bottom-sheet", () => {
-  const { useImperativeHandle: mockUseImperativeHandle } =
-    jest.requireActual<typeof import("react")>("react");
-  const { View: MockView } =
-    jest.requireActual<typeof import("react-native")>("react-native");
+type ExpansionHandle = Pick<BottomSheetMethods, "expand">;
+type MockSheetProps = Omit<ComponentProps<typeof BottomSheet>, "ref"> & {
+  readonly ref?: Ref<ExpansionHandle>;
+};
 
-  return {
-    BottomSheet: ({
+jest.mock(
+  "@expo/ui/community/bottom-sheet",
+  /** Observe native sheet properties and expansion without creating a real Android overlay. */
+  function mockBottomSheetModule(): {
+    readonly BottomSheet: (props: MockSheetProps) => ReactElement;
+    readonly BottomSheetView: (props: PropsWithChildren) => ReactElement;
+  } {
+    const { useImperativeHandle: mockUseImperativeHandle } =
+      jest.requireActual<typeof import("react")>("react");
+    const { View: MockView } =
+      jest.requireActual<typeof import("react-native")>("react-native");
+    return {
+      BottomSheet: observeNativeSheet,
+      BottomSheetView: renderSheetContent,
+    };
+
+    /** Forward the adapter's positioning and dismissal props so tests can inspect them. */
+    function observeNativeSheet({
       children,
       ref,
       ...props
-    }: React.PropsWithChildren<
-      Record<string, unknown> & { ref?: React.Ref<unknown> }
-    >) => {
-      mockUseImperativeHandle(ref, () => ({ expand: mockExpand }));
+    }: MockSheetProps): ReactElement {
+      mockUseImperativeHandle(ref, exposeExpansion);
       return (
         <MockView {...props} testID="mock-expo-bottom-sheet">
           {children}
         </MockView>
       );
-    },
-    BottomSheetView: ({ children }: React.PropsWithChildren) => (
-      <MockView>{children}</MockView>
-    ),
-  };
-});
+    }
 
-describe("NativeBottomSheet", () => {
-  beforeEach(() => {
+    /** Make the native expansion request separately observable from the sheet's props. */
+    function exposeExpansion(): ExpansionHandle {
+      return { expand: mockExpand };
+    }
+
+    /** Keep the sheet body mounted for assertions on its rendered children. */
+    function renderSheetContent({ children }: PropsWithChildren): ReactElement {
+      return <MockView>{children}</MockView>;
+    }
+  },
+);
+
+describe("NativeBottomSheet", registerNativeBottomSheetTests);
+
+/** Verify sheet behavior at the boundary with the platform implementation. */
+function registerNativeBottomSheetTests(): void {
+  beforeEach(clearSheetExpansionHistory);
+
+  /** Observe only the native expansion requested by the current sheet case. */
+  function clearSheetExpansionHistory(): void {
     mockExpand.mockClear();
-  });
+  }
 
-  test("maps the controlled application API to the dismissible Expo sheet", async () => {
+  test(
+    "maps the controlled application API to the dismissible Expo sheet",
+    mapsControlledApplicationAPIToDismissibleExpoSheet,
+  );
+
+  /** Maps the controlled application API to the dismissible Expo sheet. */
+  async function mapsControlledApplicationAPIToDismissibleExpoSheet(): Promise<void> {
     const onDismiss = jest.fn();
     await render(
       <NativeBottomSheet backgroundColor="#10100F" isOpen onDismiss={onDismiss}>
@@ -63,9 +101,15 @@ describe("NativeBottomSheet", () => {
 
     await fireEvent(sheet, "close");
     expect(onDismiss).toHaveBeenCalledTimes(1);
-  });
+  }
 
-  test("maps the closed state to index minus one", async () => {
+  test(
+    "maps the closed state to index minus one",
+    mapsClosedStateToIndexMinusOne,
+  );
+
+  /** Maps the closed state to index minus one. */
+  async function mapsClosedStateToIndexMinusOne(): Promise<void> {
     await render(
       <NativeBottomSheet
         backgroundColor="#FFFFFF"
@@ -80,9 +124,15 @@ describe("NativeBottomSheet", () => {
       "index",
       -1,
     );
-  });
+  }
 
-  test("uses native partial and full snap states for form sheets", async () => {
+  test(
+    "uses native partial and full snap states for form sheets",
+    usesNativePartialAndFullSnapStatesForFormSheets,
+  );
+
+  /** Uses native partial and full snap states for form sheets. */
+  async function usesNativePartialAndFullSnapStatesForFormSheets(): Promise<void> {
     await render(
       <NativeBottomSheet
         backgroundColor="#FFFFFF"
@@ -98,8 +148,6 @@ describe("NativeBottomSheet", () => {
     expect(sheet).toHaveProp("index", 1);
     expect(sheet).toHaveProp("enableDynamicSizing", false);
     expect(sheet).toHaveProp("snapPoints", ["50%", "100%"]);
-    await waitFor(() => {
-      expect(mockExpand).toHaveBeenCalledTimes(1);
-    });
-  });
-});
+    await waitForMockCalls(mockExpand, 1);
+  }
+}

@@ -13,11 +13,15 @@ export const MILESTONE_DISPLAY_BANDS: readonly MilestoneDisplayBand[] = [
   { minZoom: 15, intervalMeters: 1 },
 ];
 
+/** Match the viewport zoom to the milestone density that can be read on the map. */
 export function milestoneDisplayInterval(
   zoom: number,
 ): MilestoneDisplayInterval | undefined {
   if (!Number.isFinite(zoom)) return undefined;
-  return MILESTONE_DISPLAY_BANDS.find(
-    (band) => zoom >= band.minZoom && zoom < (band.maxZoom ?? Infinity),
-  )?.intervalMeters;
+  return MILESTONE_DISPLAY_BANDS.find(containsZoom)?.intervalMeters;
+
+  /** Give each zoom boundary to one band and let the highest band extend indefinitely. */
+  function containsZoom(band: MilestoneDisplayBand): boolean {
+    return zoom >= band.minZoom && zoom < (band.maxZoom ?? Infinity);
+  }
 }

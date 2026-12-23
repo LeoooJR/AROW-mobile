@@ -14,6 +14,7 @@ export interface MilestoneNavigationModel {
   readonly onNext?: () => void;
 }
 
+/** Support adjacent milestone navigation without applying a result for a superseded selection. */
 export function useMilestoneNeighbours(
   milestone: Milestone | undefined,
   findNeighbours: RailwayReferenceModel["findMilestoneNeighbours"],
@@ -25,26 +26,47 @@ export function useMilestoneNeighbours(
     findNeighbours,
     onFailure,
   );
-  const transitioned = useRef(false);
-  useEffect(() => {
-    transitioned.current = false;
-  }, [milestone, findNeighbours, onNavigate, onFailure]);
+  const navigatedFromSelection = useRef(false);
+  useEffect(
+    /** Allow a new navigation when the selection or its lookup changes. */
+    function resetNavigation(): void {
+      navigatedFromSelection.current = false;
+    },
+    [milestone, findNeighbours, onNavigate, onFailure],
+  );
 
-  const navigate = (direction: Direction) => {
-    if (transitioned.current) return;
-    run((neighbours) => {
-      const target = neighbours?.[direction];
-      if (target !== undefined) {
-        transitioned.current = true;
-        onNavigate(target);
-      }
-    });
-  };
   return {
     neighbours: state.status === "ready" ? state.data : undefined,
     loading: state.status === "loading",
     retryable: state.status === "error",
-    onPrevious: () => navigate("previous"),
-    onNext: () => navigate("next"),
+    onPrevious: navigatePrevious,
+    onNext: navigateNext,
   };
+
+  /** Follow the previous recorded point without wrapping at the section start. */
+  function navigatePrevious(): void {
+    navigate("previous");
+  }
+
+  /** Permit only one transition while a selection is being replaced. */
+  function navigate(direction: Direction): void {
+    if (navigatedFromSelection.current) return;
+    run(selectNeighbour);
+
+    /** Treat the absence of an adjacent record as the end of navigation. */
+    function selectNeighbour(
+      neighbours: MilestoneNeighbours | undefined,
+    ): void {
+      const target = neighbours?.[direction];
+      if (target !== undefined) {
+        navigatedFromSelection.current = true;
+        onNavigate(target);
+      }
+    }
+  }
+
+  /** Follow the next recorded point without wrapping at the section end. */
+  function navigateNext(): void {
+    navigate("next");
+  }
 }

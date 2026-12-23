@@ -37,18 +37,19 @@ function milestone(positionMeters: number): Milestone {
   });
 }
 
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((promiseResolve) => {
-    resolve = promiseResolve;
-  });
-  return { promise, resolve };
-}
+describe("useMilestoneResolution", registerUseMilestoneResolutionTests);
 
-describe("useMilestoneResolution", () => {
-  test("loads and exposes an exact database milestone", async () => {
+/** Check that asynchronous results belong to the current canonical point search. */
+function registerUseMilestoneResolutionTests(): void {
+  test(
+    "loads and exposes an exact database milestone",
+    loadsAndExposesExactDatabaseMilestone,
+  );
+
+  /** Loads and exposes an exact database milestone. */
+  async function loadsAndExposesExactDatabaseMilestone(): Promise<void> {
     const found = milestone(509_000);
-    const lookup = deferred<Milestone | undefined>();
+    const lookup = Promise.withResolvers<Milestone | undefined>();
     const findMilestone = jest.fn().mockReturnValue(lookup.promise);
     const view = await renderHook(() =>
       useMilestoneResolution({
@@ -71,9 +72,15 @@ describe("useMilestoneResolution", () => {
     expect(requestedId).toBeInstanceOf(MilestoneId);
     expect(requestedId.value).toBe("893000:1:509000");
     expect(requestedId.sectionId.value).toBe(section?.id.value);
-  });
+  }
 
-  test("reports unavailable points and database failures", async () => {
+  test(
+    "reports unavailable points and database failures",
+    reportsUnavailablePointsAndDatabaseFailures,
+  );
+
+  /** Reports unavailable points and database failures. */
+  async function reportsUnavailablePointsAndDatabaseFailures(): Promise<void> {
     const findUnavailable = jest.fn().mockResolvedValue(undefined);
     let view = await renderHook(() =>
       useMilestoneResolution({
@@ -104,9 +111,15 @@ describe("useMilestoneResolution", () => {
       });
     });
     await view.unmount();
-  });
+  }
 
-  test("correlates equivalent IDs from separately constructed sections", async () => {
+  test(
+    "correlates equivalent IDs from separately constructed sections",
+    correlatesEquivalentIDsFromSeparatelyConstructedSections,
+  );
+
+  /** Correlates equivalent IDs from separately constructed sections. */
+  async function correlatesEquivalentIDsFromSeparatelyConstructedSections(): Promise<void> {
     const found = milestone(509_000);
     const findMilestone = jest.fn().mockResolvedValue(found);
     const view = await renderHook(
@@ -137,10 +150,16 @@ describe("useMilestoneResolution", () => {
     expect(
       findMilestone.mock.calls.map(([id]) => (id as MilestoneId).value),
     ).toEqual(["893000:1:509000"]);
-  });
+  }
 
-  test("keeps the canonical lookup and formats absent feedback from the current input", async () => {
-    const lookup = deferred<Milestone | undefined>();
+  test(
+    "keeps the canonical lookup and formats absent feedback from the current input",
+    keepsCanonicalLookupAndFormatsAbsentFeedbackFromCurrentInput,
+  );
+
+  /** Keeps the canonical lookup and formats absent feedback from the current input. */
+  async function keepsCanonicalLookupAndFormatsAbsentFeedbackFromCurrentInput(): Promise<void> {
+    const lookup = Promise.withResolvers<Milestone | undefined>();
     const findMilestone = jest.fn().mockReturnValue(lookup.promise);
     const view = await renderHook(
       ({ kilometer }: { readonly kilometer: string }) =>
@@ -166,11 +185,17 @@ describe("useMilestoneResolution", () => {
       message: "Le repère 00509+000 n’est pas disponible dans cette section.",
     });
     expect(findMilestone).toHaveBeenCalledTimes(1);
-  });
+  }
 
-  test("ignores a stale lookup after the input changes", async () => {
-    const first = deferred<Milestone | undefined>();
-    const second = deferred<Milestone | undefined>();
+  test(
+    "ignores a stale lookup after the input changes",
+    ignoresStaleLookupAfterInputChanges,
+  );
+
+  /** Ignores a stale lookup after the input changes. */
+  async function ignoresStaleLookupAfterInputChanges(): Promise<void> {
+    const first = Promise.withResolvers<Milestone | undefined>();
+    const second = Promise.withResolvers<Milestone | undefined>();
     const findMilestone = jest.fn((input: MilestoneId) =>
       input.positionMeters === 509_000 ? first.promise : second.promise,
     );
@@ -204,5 +229,5 @@ describe("useMilestoneResolution", () => {
         status: "ready",
       });
     });
-  });
-});
+  }
+}

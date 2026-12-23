@@ -13,8 +13,17 @@ const palette = {
   textMuted: "text-muted",
 } as const;
 
-describe("createMapStyle", () => {
-  test("builds the OpenFreeMap source and the railway layer hierarchy", () => {
+describe("createMapStyle", registerCreateMapStyleTests);
+
+/** Keep renderer layer order and railway rules stable across color palettes. */
+function registerCreateMapStyleTests(): void {
+  test(
+    "builds the OpenFreeMap source and the railway layer hierarchy",
+    buildsOpenFreeMapSourceAndRailwayLayerHierarchy,
+  );
+
+  /** Builds the OpenFreeMap source and the railway layer hierarchy. */
+  function buildsOpenFreeMapSourceAndRailwayLayerHierarchy(): void {
     const style = createMapStyle("Test map", palette);
     const layerIds = style.layers.map((layer) => layer.id);
 
@@ -42,9 +51,15 @@ describe("createMapStyle", () => {
         MAP_LAYER_IDS.base.railwayMain,
       ]),
     );
-  });
+  }
 
-  test("applies semantic palette values to representative layers", () => {
+  test(
+    "applies semantic palette values to representative layers",
+    appliesSemanticPaletteValuesToRepresentativeLayers,
+  );
+
+  /** Applies semantic palette values to representative layers. */
+  function appliesSemanticPaletteValuesToRepresentativeLayers(): void {
     const style = createMapStyle("Palette map", palette);
     const layers = new Map(style.layers.map((layer) => [layer.id, layer]));
 
@@ -64,9 +79,15 @@ describe("createMapStyle", () => {
       "paint.line-color",
       palette.borderStrong,
     );
-  });
+  }
 
-  test("exports distinct light and dark application styles", () => {
+  test(
+    "exports distinct light and dark application styles",
+    exportsDistinctLightAndDarkApplicationStyles,
+  );
+
+  /** Exports distinct light and dark application styles. */
+  function exportsDistinctLightAndDarkApplicationStyles(): void {
     const lightBackground = LIGHT_MAP_STYLE.layers.find(
       (layer) => layer.id === MAP_LAYER_IDS.base.background,
     );
@@ -78,5 +99,5 @@ describe("createMapStyle", () => {
     expect(DARK_MAP_STYLE.name).toBe("AROW Dark");
     expect(lightBackground).toHaveProperty("paint.background-color", "#F7F7F6");
     expect(darkBackground).toHaveProperty("paint.background-color", "#151515");
-  });
-});
+  }
+}

@@ -10,6 +10,7 @@ interface MilestoneResolutionFeedbackProps {
   readonly selectedLine?: Railway;
 }
 
+/** Show the outcome of an exact milestone lookup before the user adopts its result. */
 export default function MilestoneResolutionFeedback({
   resolution,
   selectedLine,

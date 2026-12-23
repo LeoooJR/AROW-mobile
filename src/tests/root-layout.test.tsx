@@ -40,7 +40,13 @@ jest.mock("@/components/composites/simulation-notification-warning", () => ({
 }));
 jest.mock("../global.css", () => ({}));
 
-test("mounts the warning and routes inside the existing provider hierarchy", async () => {
+test(
+  "mounts the warning and routes inside the existing provider hierarchy",
+  mountsWarningAndRoutesInsideExistingProviderHierarchy,
+);
+
+/** Mounts the warning and routes inside the existing provider hierarchy. */
+async function mountsWarningAndRoutesInsideExistingProviderHierarchy(): Promise<void> {
   await render(<RootLayout />);
   const hidden = { includeHiddenElements: true };
   expect(screen.queryByText("Notification warning listener")).toBeNull();
@@ -57,4 +63,4 @@ test("mounts the warning and routes inside the existing provider hierarchy", asy
   expect(screen.getByTestId("simulation-provider", hidden)).toContainElement(
     screen.getByTestId("railway-provider", hidden),
   );
-});
+}

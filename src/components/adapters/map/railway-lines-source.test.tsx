@@ -21,12 +21,24 @@ jest.mock("@maplibre/maplibre-react-native", () => {
   };
 });
 
-describe("RailwayLinesSource", () => {
-  afterEach(() => {
-    jest.restoreAllMocks();
-  });
+describe("RailwayLinesSource", registerRailwayLinesSourceTests);
 
-  test("renders a subtle light-theme line layer from regional zoom", async () => {
+/** Verify visibility and selected styling without changing the map's renderer contract. */
+function registerRailwayLinesSourceTests(): void {
+  afterEach(restoreRailwayLayerSpies);
+
+  /** Keep platform and renderer overrides local to the railway layer case. */
+  function restoreRailwayLayerSpies(): void {
+    jest.restoreAllMocks();
+  }
+
+  test(
+    "renders a subtle light-theme line layer from regional zoom",
+    rendersSubtleLightThemeLineLayerFromRegionalZoom,
+  );
+
+  /** Renders a subtle light-theme line layer from regional zoom. */
+  async function rendersSubtleLightThemeLineLayerFromRegionalZoom(): Promise<void> {
     jest.spyOn(ReactNative, "useColorScheme").mockReturnValue("light");
 
     await render(<RailwayLinesSource data="file:///railways.geojson" />);
@@ -51,9 +63,15 @@ describe("RailwayLinesSource", () => {
       }),
     );
     expect(screen.queryByTestId("railway-lines-selected-layer")).toBeNull();
-  });
+  }
 
-  test("filters the orange selected layer by the composite feature ID", async () => {
+  test(
+    "filters the orange selected layer by the composite feature ID",
+    filtersOrangeSelectedLayerByCompositeFeatureID,
+  );
+
+  /** Filters the orange selected layer by the composite feature ID. */
+  async function filtersOrangeSelectedLayerByCompositeFeatureID(): Promise<void> {
     jest.spyOn(ReactNative, "useColorScheme").mockReturnValue("dark");
 
     await render(
@@ -75,9 +93,15 @@ describe("RailwayLinesSource", () => {
       "paint",
       expect.objectContaining({ "line-color": "#FF7A1A" }),
     );
-  });
+  }
 
-  test("keeps layers mounted but hides and disables the source", async () => {
+  test(
+    "keeps layers mounted but hides and disables the source",
+    keepsLayersMountedButHidesAndDisablesSource,
+  );
+
+  /** Keeps layers mounted but hides and disables the source. */
+  async function keepsLayersMountedButHidesAndDisablesSource(): Promise<void> {
     await render(
       <RailwayLinesSource
         data="file:///railways.geojson"
@@ -101,12 +125,15 @@ describe("RailwayLinesSource", () => {
       "beforeId",
       MAP_LAYER_IDS.milestone.dots,
     );
-  });
+  }
 
-  test("leaves feature presses to the map", async () => {
+  test("leaves feature presses to the map", leavesFeaturePressesToMap);
+
+  /** Leaves feature presses to the map. */
+  async function leavesFeaturePressesToMap(): Promise<void> {
     await render(<RailwayLinesSource data="file:///railways.geojson" />);
     expect(screen.getByTestId("railway-lines-source")).not.toHaveProp(
       "onPress",
     );
-  });
-});
+  }
+}

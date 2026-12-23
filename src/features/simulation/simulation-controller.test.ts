@@ -1,8 +1,12 @@
+import type { NativeStartResult } from "../../../modules/arow-mock-location/src/native-contracts";
+import { waitForMockCalls } from "@/tests/wait-for-mock-calls";
 import { RailwaySectionId } from "@arow/contract/domain/railway-section-id";
 import { MilestoneId } from "@arow/contract/domain/milestone-id";
 import { waitFor } from "@testing-library/react-native";
 
 import { Milestone } from "@arow/contract/domain/milestone";
+import type { MockLocationExecutor } from "@/features/simulation/mock-location";
+import type { SimulationState } from "@/features/simulation/simulation-state";
 import { SimulationController } from "@/features/simulation/simulation-controller";
 import { NativeContractError } from "../../../modules/arow-mock-location/src/decode-native-result";
 
@@ -12,16 +16,16 @@ const milestone = new Milestone({
   label: "509+000",
 });
 
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((complete) => {
-    resolve = complete;
-  });
-  return { promise, resolve };
+interface SimulationFixture {
+  readonly controller: SimulationController;
+  readonly executor: jest.Mocked<MockLocationExecutor>;
+  readonly onState: jest.Mock<void, [SimulationState]>;
+  readonly unsubscribe: () => void;
 }
 
-function setup() {
-  const executor = {
+/** Give each simulation race an independent executor and state observer. */
+function prepareSimulationFixture(): SimulationFixture {
+  const executor: jest.Mocked<MockLocationExecutor> = {
     checkReadiness: jest.fn().mockResolvedValue({ ready: true }),
     getSnapshot: jest.fn().mockResolvedValue({ status: "stopped" }),
     start: jest.fn().mockResolvedValue({
@@ -31,8 +35,8 @@ function setup() {
     }),
     stop: jest.fn().mockResolvedValue({ status: "stopped" }),
   };
-  const controller = new SimulationController(async () => executor);
-  const onState = jest.fn();
+  const controller = new SimulationController(loadTestExecutor);
+  const onState = jest.fn<void, [SimulationState]>();
   const unsubscribe = controller.subscribe(onState);
   return {
     controller,
@@ -40,19 +44,46 @@ function setup() {
     onState,
     unsubscribe,
   };
+
+  /** Route native executor operations to the mocks for this controller instance. */
+  async function loadTestExecutor(): Promise<MockLocationExecutor> {
+    return executor;
+  }
 }
 
-describe("SimulationController", () => {
-  test.each([false, true])(
-    "mock-app revocation preserves recovery and requires explicit restart (ownership %s)",
-    async (ownsProviders) => {
-      const { controller, executor } = setup();
+/** Wait for an asynchronous native operation to publish the intended controller state. */
+async function waitForControllerStatus(
+  controller: SimulationController,
+  status: SimulationState["status"],
+): Promise<void> {
+  await waitFor(assertStatus);
+
+  /** Keep lifecycle assertions tied to the latest state the controller publishes. */
+  function assertStatus(): void {
+    expect(controller.state.status).toBe(status);
+  }
+}
+
+describe("SimulationController", registerSimulationControllerTests);
+
+/** Verify simulator transitions without requiring an Android location provider. */
+function registerSimulationControllerTests(): void {
+  test.each([{ ownsProviders: false }, { ownsProviders: true }])(
+    "mock-app revocation preserves recovery and requires explicit restart (ownership $ownsProviders)",
+
+    /** Require successful cleanup before accepting an explicit restart after provider revocation. */
+    async function recoversAfterProviderRevocation({
+      ownsProviders,
+    }: {
+      readonly ownsProviders: boolean;
+    }): Promise<void> {
+      const { controller, executor } = prepareSimulationFixture();
       await controller.start(milestone);
       const revoked = {
         status: "error",
         code: "MOCK_PROVIDER_NOT_SELECTED",
         ownsProviders,
-      };
+      } as const;
       executor.getSnapshot.mockResolvedValue(revoked);
       await controller.reconcile();
       expect(controller.state).toMatchObject({
@@ -76,7 +107,7 @@ describe("SimulationController", () => {
         expect(controller.start(milestone)).toBeUndefined();
         executor.stop.mockResolvedValue({ status: "stopped" });
         controller.stop();
-        await waitFor(() => expect(controller.state.status).toBe("idle"));
+        await waitForControllerStatus(controller, "idle");
       }
       expect(executor.start).toHaveBeenCalledTimes(1);
       executor.checkReadiness.mockResolvedValue({
@@ -91,8 +122,14 @@ describe("SimulationController", () => {
     },
   );
 
-  test("retains an automatic-stop reason until explicit restart", async () => {
-    const { controller, executor } = setup();
+  test(
+    "retains an automatic-stop reason until explicit restart",
+    retainsAutomaticStopReasonUntilExplicitRestart,
+  );
+
+  /** Retains an automatic-stop reason until explicit restart. */
+  async function retainsAutomaticStopReasonUntilExplicitRestart(): Promise<void> {
+    const { controller, executor } = prepareSimulationFixture();
     await controller.start(milestone);
     executor.getSnapshot.mockResolvedValue({
       status: "error",
@@ -113,20 +150,32 @@ describe("SimulationController", () => {
     expect(executor.start).toHaveBeenCalledTimes(1);
     await expect(controller.start(milestone)).resolves.toBe(true);
     expect(executor.start).toHaveBeenCalledTimes(2);
-  });
+  }
 
-  test("accepted starts report completion; ignored starts return undefined", async () => {
-    const { controller } = setup();
+  test(
+    "accepted starts report completion; ignored starts return undefined",
+    acceptedStartsReportCompletionIgnoredStartsReturnUndefined,
+  );
+
+  /** Accepted starts report completion; ignored starts return undefined. */
+  async function acceptedStartsReportCompletionIgnoredStartsReturnUndefined(): Promise<void> {
+    const { controller } = prepareSimulationFixture();
     const completion = controller.start(milestone);
     expect(controller.state.status).toBe("checking");
     expect(controller.start(milestone)).toBeUndefined();
     await expect(completion).resolves.toBe(true);
     expect(controller.state.status).toBe("running");
     expect(controller.start(milestone)).toBeUndefined();
-  });
+  }
 
-  test("readiness failures resolve false and preserve the native error", async () => {
-    const { controller, executor } = setup();
+  test(
+    "readiness failures resolve false and preserve the native error",
+    readinessFailuresResolveFalseAndPreserveNativeError,
+  );
+
+  /** Readiness failures resolve false and preserve the native error. */
+  async function readinessFailuresResolveFalseAndPreserveNativeError(): Promise<void> {
+    const { controller, executor } = prepareSimulationFixture();
     executor.checkReadiness.mockResolvedValue({
       ready: false,
       code: "MOCK_PROVIDER_NOT_SELECTED",
@@ -137,54 +186,76 @@ describe("SimulationController", () => {
       code: "MOCK_PROVIDER_NOT_SELECTED",
     });
     expect(executor.start).not.toHaveBeenCalled();
-  });
+  }
 
-  test("native startup exceptions resolve false without rejecting completion", async () => {
-    const { controller, executor } = setup();
+  test(
+    "native startup exceptions resolve false without rejecting completion",
+    nativeStartupExceptionsResolveFalseWithoutRejectingCompletion,
+  );
+
+  /** Native startup exceptions resolve false without rejecting completion. */
+  async function nativeStartupExceptionsResolveFalseWithoutRejectingCompletion(): Promise<void> {
+    const { controller, executor } = prepareSimulationFixture();
     executor.start.mockRejectedValueOnce(new Error("native unavailable"));
     await expect(controller.start(milestone)).resolves.toBe(false);
     expect(controller.state).toMatchObject({
       status: "error",
       origin: "start",
     });
-  });
+  }
 
-  test("cancelled native startup resolves false after provider cleanup", async () => {
-    const { controller, executor } = setup();
-    const firstFix = deferred<{
+  test(
+    "cancelled native startup resolves false after provider cleanup",
+    cancelledNativeStartupResolvesFalseAfterProviderCleanup,
+  );
+
+  /** Cancelled native startup resolves false after provider cleanup. */
+  async function cancelledNativeStartupResolvesFalseAfterProviderCleanup(): Promise<void> {
+    const { controller, executor } = prepareSimulationFixture();
+    const firstFix = Promise.withResolvers<{
       status: "running";
       latitude: number;
       longitude: number;
     }>();
     executor.start.mockReturnValueOnce(firstFix.promise);
     const completion = controller.start(milestone);
-    await waitFor(() => expect(controller.state.status).toBe("starting"));
+    await waitForControllerStatus(controller, "starting");
     controller.stop();
     firstFix.resolve({ status: "running", ...milestone.coordinates });
     await expect(completion).resolves.toBe(false);
     expect(executor.stop).toHaveBeenCalledTimes(1);
     expect(controller.state.status).toBe("idle");
-  });
+  }
 
-  test("Stop during readiness resolves false without a late native start", async () => {
-    const { controller, executor } = setup();
-    const readiness = deferred<{ ready: true }>();
+  test(
+    "Stop during readiness resolves false without a late native start",
+    stopDuringReadinessResolvesFalseWithoutLateNativeStart,
+  );
+
+  /** Stop during readiness resolves false without a late native start. */
+  async function stopDuringReadinessResolvesFalseWithoutLateNativeStart(): Promise<void> {
+    const { controller, executor } = prepareSimulationFixture();
+    const readiness = Promise.withResolvers<{ ready: true }>();
     executor.checkReadiness.mockReturnValueOnce(readiness.promise);
     const completion = controller.start(milestone);
-    await waitFor(() =>
-      expect(executor.checkReadiness).toHaveBeenCalledTimes(1),
-    );
+    await waitForMockCalls(executor.checkReadiness, 1);
     controller.stop();
     readiness.resolve({ ready: true });
     await expect(completion).resolves.toBe(false);
     expect(executor.start).not.toHaveBeenCalled();
     expect(controller.state.status).toBe("idle");
-  });
+  }
 
-  test("uses the selected milestone after readiness and waits for the first fix", async () => {
-    const { controller, executor } = setup();
-    const readiness = deferred<{ ready: true }>();
-    const firstFix = deferred<{
+  test(
+    "uses the selected milestone after readiness and waits for the first fix",
+    usesSelectedMilestoneAfterReadinessAndWaitsForFirstFix,
+  );
+
+  /** Uses the selected milestone after readiness and waits for the first fix. */
+  async function usesSelectedMilestoneAfterReadinessAndWaitsForFirstFix(): Promise<void> {
+    const { controller, executor } = prepareSimulationFixture();
+    const readiness = Promise.withResolvers<{ ready: true }>();
+    const firstFix = Promise.withResolvers<{
       latitude: number;
       longitude: number;
       status: "running";
@@ -207,11 +278,17 @@ describe("SimulationController", () => {
       longitude: 4.85933,
       status: "running",
     });
-    await waitFor(() => expect(controller.state.status).toBe("running"));
-  });
+    await waitForControllerStatus(controller, "running");
+  }
 
-  test("exposes malformed initial reconciliation as uncertain active state", async () => {
-    const { controller, executor } = setup();
+  test(
+    "exposes malformed initial reconciliation as uncertain active state",
+    exposesMalformedInitialReconciliationAsUncertainActiveState,
+  );
+
+  /** Exposes malformed initial reconciliation as uncertain active state. */
+  async function exposesMalformedInitialReconciliationAsUncertainActiveState(): Promise<void> {
+    const { controller, executor } = prepareSimulationFixture();
     executor.getSnapshot.mockRejectedValue(new NativeContractError("snapshot"));
     await controller.reconcile();
     expect(controller.state).toEqual({
@@ -220,12 +297,18 @@ describe("SimulationController", () => {
       mayBeActive: true,
       origin: "reconciliation",
     });
-  });
+  }
 
-  test.each([true, false])(
-    "uses reported ownership %s rather than the error code",
-    async (ownsProviders) => {
-      const { controller, executor } = setup();
+  test.each([{ ownsProviders: true }, { ownsProviders: false }])(
+    "uses reported ownership $ownsProviders rather than the error code",
+
+    /** Errors with the same code can require different cleanup depending on native ownership. */
+    async function usesNativeOwnershipForRecovery({
+      ownsProviders,
+    }: {
+      readonly ownsProviders: boolean;
+    }): Promise<void> {
+      const { controller, executor } = prepareSimulationFixture();
       executor.start.mockResolvedValue({
         status: "error",
         code: "APPLY_FAILED",
@@ -252,10 +335,16 @@ describe("SimulationController", () => {
     },
   );
 
-  test("retains the previously applied position when reconciliation reports cleanup failure", async () => {
-    const { controller, executor } = setup();
+  test(
+    "retains the previously applied position when reconciliation reports cleanup failure",
+    retainsPreviouslyAppliedPositionWhenReconciliationReportsCleanupFailure,
+  );
+
+  /** Retains the previously applied position when reconciliation reports cleanup failure. */
+  async function retainsPreviouslyAppliedPositionWhenReconciliationReportsCleanupFailure(): Promise<void> {
+    const { controller, executor } = prepareSimulationFixture();
     controller.start(milestone);
-    await waitFor(() => expect(controller.state.status).toBe("running"));
+    await waitForControllerStatus(controller, "running");
     executor.getSnapshot.mockResolvedValue({
       status: "error",
       code: "CLEANUP_FAILED",
@@ -267,10 +356,16 @@ describe("SimulationController", () => {
       mayBeActive: true,
       position: milestone.coordinates,
     });
-  });
+  }
 
-  test("does not report a native interrupted start as running", async () => {
-    const { controller, executor } = setup();
+  test(
+    "does not report a native interrupted start as running",
+    doesNotReportNativeInterruptedStartAsRunning,
+  );
+
+  /** Does not report a native interrupted start as running. */
+  async function doesNotReportNativeInterruptedStartAsRunning(): Promise<void> {
+    const { controller, executor } = prepareSimulationFixture();
     executor.start.mockResolvedValue({ status: "stopped" });
     controller.start(milestone);
     await waitFor(() =>
@@ -280,10 +375,16 @@ describe("SimulationController", () => {
         mayBeActive: false,
       }),
     );
-  });
+  }
 
-  test("keeps rejected start and stop results conservative", async () => {
-    const { controller, executor } = setup();
+  test(
+    "keeps rejected start and stop results conservative",
+    keepsRejectedStartAndStopResultsConservative,
+  );
+
+  /** Keeps rejected start and stop results conservative. */
+  async function keepsRejectedStartAndStopResultsConservative(): Promise<void> {
+    const { controller, executor } = prepareSimulationFixture();
     executor.start.mockRejectedValue(new NativeContractError("start"));
     controller.start(milestone);
     await waitFor(() =>
@@ -300,36 +401,48 @@ describe("SimulationController", () => {
         mayBeActive: true,
       }),
     );
-  });
+  }
 
-  test("cancels pending readiness before native start", async () => {
-    const { controller, executor } = setup();
-    const readiness = deferred<{ ready: true }>();
+  test(
+    "cancels pending readiness before native start",
+    cancelsPendingReadinessBeforeNativeStart,
+  );
+
+  /** Cancels pending readiness before native start. */
+  async function cancelsPendingReadinessBeforeNativeStart(): Promise<void> {
+    const { controller, executor } = prepareSimulationFixture();
+    const readiness = Promise.withResolvers<{ ready: true }>();
     executor.checkReadiness.mockReturnValue(readiness.promise);
 
     controller.start(milestone);
-    await waitFor(() => expect(controller.state.status).toBe("checking"));
+    await waitForControllerStatus(controller, "checking");
     controller.stop();
     readiness.resolve({ ready: true });
 
     expect(controller.state.status).toBe("idle");
     await Promise.resolve();
     expect(executor.start).not.toHaveBeenCalled();
-  });
+  }
 
-  test("waits for a canceled native start to finish cleanup", async () => {
-    const { controller, executor, onState } = setup();
-    const start = deferred<{
+  test(
+    "waits for a canceled native start to finish cleanup",
+    waitsForCanceledNativeStartToFinishCleanup,
+  );
+
+  /** Waits for a canceled native start to finish cleanup. */
+  async function waitsForCanceledNativeStartToFinishCleanup(): Promise<void> {
+    const { controller, executor, onState } = prepareSimulationFixture();
+    const start = Promise.withResolvers<{
       latitude: number;
       longitude: number;
       status: "running";
     }>();
-    const stop = deferred<{ status: "stopped" }>();
+    const stop = Promise.withResolvers<{ status: "stopped" }>();
     executor.start.mockReturnValue(start.promise);
     executor.stop.mockReturnValue(stop.promise);
 
     controller.start(milestone);
-    await waitFor(() => expect(controller.state.status).toBe("starting"));
+    await waitForControllerStatus(controller, "starting");
     controller.stop();
     expect(controller.state.status).toBe("canceling");
     controller.stop();
@@ -340,18 +453,24 @@ describe("SimulationController", () => {
       longitude: 4.85933,
       status: "running",
     });
-    await waitFor(() => expect(executor.stop).toHaveBeenCalledTimes(1));
+    await waitForMockCalls(executor.stop, 1);
     expect(controller.state.status).toBe("stopping");
     stop.resolve({ status: "stopped" });
-    await waitFor(() => expect(controller.state.status).toBe("idle"));
+    await waitForControllerStatus(controller, "idle");
     expect(onState).not.toHaveBeenCalledWith(
       expect.objectContaining({ status: "running" }),
     );
-  });
+  }
 
-  test("keeps canceled-start cleanup failure actionable", async () => {
-    const { controller, executor } = setup();
-    const start = deferred<{
+  test(
+    "keeps canceled-start cleanup failure actionable",
+    keepsCanceledStartCleanupFailureActionable,
+  );
+
+  /** Keeps canceled-start cleanup failure actionable. */
+  async function keepsCanceledStartCleanupFailureActionable(): Promise<void> {
+    const { controller, executor } = prepareSimulationFixture();
+    const start = Promise.withResolvers<{
       status: "running";
       latitude: number;
       longitude: number;
@@ -364,7 +483,7 @@ describe("SimulationController", () => {
     });
 
     controller.start(milestone);
-    await waitFor(() => expect(controller.state.status).toBe("starting"));
+    await waitForControllerStatus(controller, "starting");
     controller.stop();
     start.resolve({ status: "running", latitude: 1, longitude: 2 });
     await waitFor(() =>
@@ -374,32 +493,41 @@ describe("SimulationController", () => {
         status: "error",
       }),
     );
-  });
+  }
 
-  test("cleans up a rejected start after cancellation without reporting running", async () => {
-    const { controller, executor, onState } = setup();
-    let rejectStart!: (reason: Error) => void;
-    executor.start.mockReturnValue(
-      new Promise((_resolve, reject) => {
-        rejectStart = reject;
-      }),
-    );
+  test(
+    "cleans up a rejected start after cancellation without reporting running",
+    cleansUpRejectedStartAfterCancellationWithoutReportingRunning,
+  );
+
+  /** Cleans up a rejected start after cancellation without reporting running. */
+  async function cleansUpRejectedStartAfterCancellationWithoutReportingRunning(): Promise<void> {
+    const { controller, executor, onState } = prepareSimulationFixture();
+    const { promise: pendingStart, reject: rejectStart } =
+      Promise.withResolvers<NativeStartResult>();
+    executor.start.mockReturnValue(pendingStart);
 
     controller.start(milestone);
-    await waitFor(() => expect(controller.state.status).toBe("starting"));
+    await waitForControllerStatus(controller, "starting");
     controller.stop();
     rejectStart(new Error("start failed"));
 
-    await waitFor(() => expect(controller.state.status).toBe("idle"));
+    await waitForControllerStatus(controller, "idle");
     expect(executor.stop).toHaveBeenCalledTimes(1);
     expect(onState).not.toHaveBeenCalledWith(
       expect.objectContaining({ status: "running" }),
     );
-  });
+  }
 
-  test("shows stopping without a position when retrying an uncertain cleanup", async () => {
-    const { controller, executor } = setup();
-    const stop = deferred<{ status: "stopped" }>();
+  test(
+    "shows stopping without a position when retrying an uncertain cleanup",
+    showsStoppingWithoutPositionWhenRetryingUncertainCleanup,
+  );
+
+  /** Shows stopping without a position when retrying an uncertain cleanup. */
+  async function showsStoppingWithoutPositionWhenRetryingUncertainCleanup(): Promise<void> {
+    const { controller, executor } = prepareSimulationFixture();
+    const stop = Promise.withResolvers<{ status: "stopped" }>();
     executor.getSnapshot.mockRejectedValue(new NativeContractError("snapshot"));
     executor.stop.mockReturnValue(stop.promise);
     await controller.reconcile();
@@ -410,14 +538,20 @@ describe("SimulationController", () => {
       position: undefined,
     });
     controller.stop();
-    await waitFor(() => expect(executor.stop).toHaveBeenCalledTimes(1));
+    await waitForMockCalls(executor.stop, 1);
     stop.resolve({ status: "stopped" });
-    await waitFor(() => expect(controller.state.status).toBe("idle"));
-  });
+    await waitForControllerStatus(controller, "idle");
+  }
 
-  test("runs one cleanup at a time and allows retry after failure", async () => {
-    const { controller, executor } = setup();
-    const firstStop = deferred<{
+  test(
+    "runs one cleanup at a time and allows retry after failure",
+    runsOneCleanupAtTimeAndAllowsRetryAfterFailure,
+  );
+
+  /** Runs one cleanup at a time and allows retry after failure. */
+  async function runsOneCleanupAtTimeAndAllowsRetryAfterFailure(): Promise<void> {
+    const { controller, executor } = prepareSimulationFixture();
+    const firstStop = Promise.withResolvers<{
       code: "CLEANUP_FAILED";
       ownsProviders: boolean;
       status: "error";
@@ -427,48 +561,60 @@ describe("SimulationController", () => {
       .mockResolvedValueOnce({ status: "stopped" });
 
     controller.start(milestone);
-    await waitFor(() => expect(controller.state.status).toBe("running"));
+    await waitForControllerStatus(controller, "running");
     controller.stop();
     controller.stop();
-    await waitFor(() => expect(executor.stop).toHaveBeenCalledTimes(1));
+    await waitForMockCalls(executor.stop, 1);
 
     firstStop.resolve({
       code: "CLEANUP_FAILED",
       ownsProviders: true,
       status: "error",
     });
-    await waitFor(() => expect(controller.state.status).toBe("error"));
+    await waitForControllerStatus(controller, "error");
     controller.stop();
-    await waitFor(() => expect(controller.state.status).toBe("idle"));
+    await waitForControllerStatus(controller, "idle");
     expect(executor.stop).toHaveBeenCalledTimes(2);
-  });
+  }
 
-  test("discards a snapshot read before a newer start", async () => {
-    const { controller, executor } = setup();
-    const snapshot = deferred<{ status: "stopped" }>();
+  test(
+    "discards a snapshot read before a newer start",
+    discardsSnapshotReadBeforeNewerStart,
+  );
+
+  /** Discards a snapshot read before a newer start. */
+  async function discardsSnapshotReadBeforeNewerStart(): Promise<void> {
+    const { controller, executor } = prepareSimulationFixture();
+    const snapshot = Promise.withResolvers<{ status: "stopped" }>();
     executor.getSnapshot.mockReturnValue(snapshot.promise);
     const reconciliation = controller.reconcile();
-    await waitFor(() => expect(executor.getSnapshot).toHaveBeenCalledTimes(1));
+    await waitForMockCalls(executor.getSnapshot, 1);
 
     controller.start(milestone);
-    await waitFor(() => expect(controller.state.status).toBe("running"));
+    await waitForControllerStatus(controller, "running");
     snapshot.resolve({ status: "stopped" });
     await reconciliation;
     expect(controller.state.status).toBe("running");
-  });
+  }
 
-  test("dismisses only the same inactive failed start and rejects a late snapshot", async () => {
-    const { controller, executor } = setup();
-    const snapshot = deferred<{ status: "stopped" }>();
+  test(
+    "dismisses only the same inactive failed start and rejects a late snapshot",
+    dismissesOnlySameInactiveFailedStartAndRejectsLateSnapshot,
+  );
+
+  /** Dismisses only the same inactive failed start and rejects a late snapshot. */
+  async function dismissesOnlySameInactiveFailedStartAndRejectsLateSnapshot(): Promise<void> {
+    const { controller, executor } = prepareSimulationFixture();
+    const snapshot = Promise.withResolvers<{ status: "stopped" }>();
     executor.getSnapshot.mockReturnValue(snapshot.promise);
     const reconciliation = controller.reconcile();
-    await waitFor(() => expect(executor.getSnapshot).toHaveBeenCalledTimes(1));
+    await waitForMockCalls(executor.getSnapshot, 1);
     executor.checkReadiness.mockResolvedValue({
       ready: false,
       code: "MOCK_PROVIDER_NOT_SELECTED",
     });
     controller.start(milestone);
-    await waitFor(() => expect(controller.state.status).toBe("error"));
+    await waitForControllerStatus(controller, "error");
     const firstError = controller.state;
     controller.dismissStartError(firstError);
     expect(controller.state.status).toBe("idle");
@@ -477,13 +623,19 @@ describe("SimulationController", () => {
     expect(controller.state.status).toBe("idle");
 
     controller.start(milestone);
-    await waitFor(() => expect(controller.state.status).toBe("error"));
+    await waitForControllerStatus(controller, "error");
     controller.dismissStartError(firstError);
     expect(controller.state.status).toBe("error");
-  });
+  }
 
-  test("does not dismiss cleanup or uncertain active errors", async () => {
-    const { controller, executor } = setup();
+  test(
+    "does not dismiss cleanup or uncertain active errors",
+    doesNotDismissCleanupOrUncertainActiveErrors,
+  );
+
+  /** Does not dismiss cleanup or uncertain active errors. */
+  async function doesNotDismissCleanupOrUncertainActiveErrors(): Promise<void> {
+    const { controller, executor } = prepareSimulationFixture();
     executor.getSnapshot.mockRejectedValue(new NativeContractError("snapshot"));
     await controller.reconcile();
     const reconciliationError = controller.state;
@@ -496,45 +648,58 @@ describe("SimulationController", () => {
       ownsProviders: false,
     });
     controller.stop();
-    await waitFor(() => expect(controller.state.status).toBe("error"));
+    await waitForControllerStatus(controller, "error");
     const cleanupError = controller.state;
     controller.dismissStartError(cleanupError);
     expect(controller.state).toBe(cleanupError);
-  });
+  }
 
-  test("does not let a late running snapshot overwrite cleanup", async () => {
-    const { controller, executor } = setup();
+  test(
+    "does not let a late running snapshot overwrite cleanup",
+    doesNotLetLateRunningSnapshotOverwriteCleanup,
+  );
+
+  /** Does not let a late running snapshot overwrite cleanup. */
+  async function doesNotLetLateRunningSnapshotOverwriteCleanup(): Promise<void> {
+    const { controller, executor } = prepareSimulationFixture();
     controller.start(milestone);
-    await waitFor(() => expect(controller.state.status).toBe("running"));
-    const snapshot = deferred<{
+    await waitForControllerStatus(controller, "running");
+    const snapshot = Promise.withResolvers<{
       latitude: number;
       longitude: number;
       status: "running";
     }>();
-    const stop = deferred<{ status: "stopped" }>();
+    const stop = Promise.withResolvers<{ status: "stopped" }>();
     executor.getSnapshot.mockReturnValue(snapshot.promise);
     executor.stop.mockReturnValue(stop.promise);
     const reconciliation = controller.reconcile();
-    await waitFor(() => expect(executor.getSnapshot).toHaveBeenCalledTimes(1));
+    await waitForMockCalls(executor.getSnapshot, 1);
 
     controller.stop();
     snapshot.resolve({ latitude: 1, longitude: 2, status: "running" });
     await reconciliation;
     expect(controller.state.status).toBe("stopping");
     stop.resolve({ status: "stopped" });
-    await waitFor(() => expect(controller.state.status).toBe("idle"));
-  });
+    await waitForControllerStatus(controller, "idle");
+  }
 
-  test("does not publish after unsubscribe, then reconciles on a new subscription", async () => {
-    const { controller, executor, onState, unsubscribe } = setup();
-    const snapshot = deferred<{
+  test(
+    "does not publish after unsubscribe, then reconciles on a new subscription",
+    doesNotPublishAfterUnsubscribeThenReconcilesOnNewSubscription,
+  );
+
+  /** Does not publish after unsubscribe, then reconciles on a new subscription. */
+  async function doesNotPublishAfterUnsubscribeThenReconcilesOnNewSubscription(): Promise<void> {
+    const { controller, executor, onState, unsubscribe } =
+      prepareSimulationFixture();
+    const snapshot = Promise.withResolvers<{
       latitude: number;
       longitude: number;
       status: "running";
     }>();
     executor.getSnapshot.mockReturnValue(snapshot.promise);
     const pending = controller.reconcile();
-    await waitFor(() => expect(executor.getSnapshot).toHaveBeenCalledTimes(1));
+    await waitForMockCalls(executor.getSnapshot, 1);
     unsubscribe();
     snapshot.resolve({
       latitude: 45.74744,
@@ -555,21 +720,28 @@ describe("SimulationController", () => {
     expect(newListener).toHaveBeenLastCalledWith(
       expect.objectContaining({ status: "running" }),
     );
-  });
+  }
 
-  test("finishes native cleanup without notifying an unmounted listener", async () => {
-    const { controller, executor, onState, unsubscribe } = setup();
-    const stop = deferred<{ status: "stopped" }>();
+  test(
+    "finishes native cleanup without notifying an unmounted listener",
+    finishesNativeCleanupWithoutNotifyingUnmountedListener,
+  );
+
+  /** Finishes native cleanup without notifying an unmounted listener. */
+  async function finishesNativeCleanupWithoutNotifyingUnmountedListener(): Promise<void> {
+    const { controller, executor, onState, unsubscribe } =
+      prepareSimulationFixture();
+    const stop = Promise.withResolvers<{ status: "stopped" }>();
     executor.stop.mockReturnValue(stop.promise);
     controller.start(milestone);
-    await waitFor(() => expect(controller.state.status).toBe("running"));
+    await waitForControllerStatus(controller, "running");
     controller.stop();
     expect(controller.state.status).toBe("stopping");
 
     unsubscribe();
     const notifications = onState.mock.calls.length;
     stop.resolve({ status: "stopped" });
-    await waitFor(() => expect(controller.state.status).toBe("idle"));
+    await waitForControllerStatus(controller, "idle");
     expect(onState).toHaveBeenCalledTimes(notifications);
-  });
-});
+  }
+}

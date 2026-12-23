@@ -19,6 +19,18 @@ tags:
     visible:
       id: "location-status"
     timeout: 60000
+# A permission API revoke can leave Android reporting that the prompt has never
+# been answered. Establish the denial through the system prompt in that state.
+- runFlow:
+    when:
+      visible: "Autorisation requise"
+    commands:
+      - tapOn:
+          id: "location-status"
+      - extendedWaitUntil:
+          visible: "Don.t allow"
+          timeout: 30000
+      - tapOn: "Don.t allow"
 - extendedWaitUntil:
     visible: "(Accès refusé|Accès bloqué)"
     timeout: 30000

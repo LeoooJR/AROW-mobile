@@ -4,9 +4,18 @@ import { Text } from "react-native";
 import { GluestackUIProvider } from "./index.web";
 import { applyColorMode } from "./script";
 
-jest.mock("./script", () => ({
-  applyColorMode: jest.fn(),
-}));
+jest.mock(
+  "./script",
+  /** Give the web provider a stable bootstrap payload without evaluating the generated script. */
+  function mockBootstrapScript(): Pick<
+    typeof import("./script"),
+    "applyColorMode"
+  > {
+    return {
+      applyColorMode: jest.fn(),
+    };
+  },
+);
 
 jest.mock("@gluestack-ui/core/overlay/creator", () => {
   const { View: MockView } =
@@ -33,8 +42,14 @@ jest.mock("@gluestack-ui/core/toast/creator", () => {
 const addEventListener = jest.fn();
 const removeEventListener = jest.fn();
 
-describe("GluestackUIProvider web", () => {
-  beforeEach(() => {
+describe("GluestackUIProvider web", registerGluestackUIProviderWebTests);
+
+/** Exercise subscription and theme changes through the browser provider boundary. */
+function registerGluestackUIProviderWebTests(): void {
+  beforeEach(prepareSystemColorPreference);
+
+  /** Provide a deterministic browser media query and track its subscriptions independently in each case. */
+  function prepareSystemColorPreference(): void {
     jest.mocked(applyColorMode).mockReset();
     addEventListener.mockReset();
     removeEventListener.mockReset();
@@ -48,13 +63,22 @@ describe("GluestackUIProvider web", () => {
         }),
       },
     });
-  });
+  }
 
-  afterEach(() => {
+  afterEach(removeBrowserFixture);
+
+  /** Keep the simulated window from leaking into other Jest fixtures. */
+  function removeBrowserFixture(): void {
     Reflect.deleteProperty(globalThis, "window");
-  });
+  }
 
-  test("applies an explicit mode and renders provider content", async () => {
+  test(
+    "applies an explicit mode and renders provider content",
+    appliesExplicitModeAndRendersProviderContent,
+  );
+
+  /** Applies an explicit mode and renders provider content. */
+  async function appliesExplicitModeAndRendersProviderContent(): Promise<void> {
     await render(
       <GluestackUIProvider mode="dark">
         <Text>Web railway content</Text>
@@ -66,9 +90,15 @@ describe("GluestackUIProvider web", () => {
     expect(screen.getByTestId("toast-provider")).toBeOnTheScreen();
     expect(screen.getByText("Web railway content")).toBeOnTheScreen();
     expect(addEventListener).not.toHaveBeenCalled();
-  });
+  }
 
-  test("tracks system preference changes and removes its listener", async () => {
+  test(
+    "tracks system preference changes and removes its listener",
+    tracksSystemPreferenceChangesAndRemovesItsListener,
+  );
+
+  /** Tracks system preference changes and removes its listener. */
+  async function tracksSystemPreferenceChangesAndRemovesItsListener(): Promise<void> {
     const view = await render(
       <GluestackUIProvider>
         <Text>Content</Text>
@@ -90,9 +120,15 @@ describe("GluestackUIProvider web", () => {
 
     await view.unmount();
     expect(removeEventListener).toHaveBeenCalledWith("change", listener);
-  });
+  }
 
-  test("switches from system tracking to an explicit mode", async () => {
+  test(
+    "switches from system tracking to an explicit mode",
+    switchesFromSystemTrackingToExplicitMode,
+  );
+
+  /** Switches from system tracking to an explicit mode. */
+  async function switchesFromSystemTrackingToExplicitMode(): Promise<void> {
     const view = await render(
       <GluestackUIProvider>
         <Text>Content</Text>
@@ -108,5 +144,5 @@ describe("GluestackUIProvider web", () => {
 
     expect(removeEventListener).toHaveBeenCalledWith("change", listener);
     expect(applyColorMode).toHaveBeenCalledWith("light");
-  });
-});
+  }
+}

@@ -21,6 +21,8 @@ import {
   RAILWAY_HIT_PADDING,
 } from "./hit-policy";
 
+const MIN_RAILWAY_HIT_ZOOM = 7;
+
 export type FeatureQueryMap = Pick<
   MapRef,
   "getZoom" | "project" | "queryRenderedFeatures"
@@ -33,6 +35,7 @@ export interface MapFeaturePickOptions {
   readonly selectedFeature?: MapFeature;
 }
 
+/** Translate touch tolerance into the pixel bounds required by the renderer query. */
 function boundsAround([x, y]: PixelPoint, radius: number): PixelPointBounds {
   return [
     [x - radius, y - radius],
@@ -40,21 +43,28 @@ function boundsAround([x, y]: PixelPoint, radius: number): PixelPointBounds {
   ];
 }
 
+/** Compare candidates in screen space while retaining each milestone's original identity. */
 async function projectMilestones(
   map: FeatureQueryMap,
   milestones: readonly Milestone[],
 ): Promise<ProjectedMilestone[]> {
-  return Promise.all(
-    milestones.map(async (milestone) => ({
+  return Promise.all(milestones.map(projectMilestone));
+
+  /** Pair each projected point with its source milestone regardless of completion order. */
+  async function projectMilestone(
+    milestone: Milestone,
+  ): Promise<ProjectedMilestone> {
+    return {
       milestone,
       point: await map.project([
         milestone.coordinates.longitude,
         milestone.coordinates.latitude,
       ]),
-    })),
-  );
+    };
+  }
 }
 
+/** Give the visible milestone circle first priority when both it and a track are under the touch. */
 async function pickMilestone(
   map: FeatureQueryMap,
   zoom: number,
@@ -66,7 +76,9 @@ async function pickMilestone(
       ? options.selectedFeature
       : undefined;
   const interval = milestoneDisplayInterval(zoom);
-  const radius = milestoneHitRadius(zoom, selectedMilestone !== undefined);
+  const radius = milestoneHitRadius(zoom, {
+    selected: selectedMilestone !== undefined,
+  });
   if (
     interval === undefined ||
     radius === undefined ||
@@ -100,13 +112,18 @@ async function pickMilestone(
   );
 }
 
+/** Allow selection of a track between visible milestones without exposing hidden layers. */
 async function pickRailway(
   map: FeatureQueryMap,
   zoom: number,
   options: MapFeaturePickOptions,
   isCurrent: () => boolean,
 ): Promise<RailwaySection | undefined> {
-  if (zoom < 7 || !options.visibility.railway || !options.railwayAvailable)
+  if (
+    zoom < MIN_RAILWAY_HIT_ZOOM ||
+    !options.visibility.railway ||
+    !options.railwayAvailable
+  )
     return undefined;
 
   const layers: string[] = [MAP_LAYER_IDS.railway.passive];
@@ -118,11 +135,14 @@ async function pickRailway(
   );
   if (!isCurrent()) return undefined;
 
-  return railways
-    .map(railwayFromFeature)
-    .find((section) => section !== undefined);
+  for (const feature of railways) {
+    const section = railwayFromFeature(feature);
+    if (section !== undefined) return section;
+  }
+  return undefined;
 }
 
+/** Resolve a touch through the current viewport, discarding results after the touch becomes stale. */
 export async function pickMapFeature(
   map: FeatureQueryMap,
   options: MapFeaturePickOptions,

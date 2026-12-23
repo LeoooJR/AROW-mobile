@@ -11,6 +11,11 @@ import {
 } from "react";
 import { type ColorValue } from "react-native";
 
+const CLOSED_SHEET_INDEX = -1;
+const CONTENT_SHEET_INDEX = 0;
+const EXPANDED_FORM_INDEX = 1;
+const FORM_SNAP_POINTS = ["50%", "100%"] as const;
+
 export interface NativeBottomSheetProps extends PropsWithChildren {
   readonly backgroundColor: ColorValue;
   readonly isOpen: boolean;
@@ -18,6 +23,7 @@ export interface NativeBottomSheetProps extends PropsWithChildren {
   readonly presentation?: "content" | "form";
 }
 
+/** Keep platform-specific sheet behavior behind the app's overlay interface. */
 export default function NativeBottomSheet({
   backgroundColor,
   children,
@@ -27,35 +33,44 @@ export default function NativeBottomSheet({
 }: NativeBottomSheetProps): ReactElement {
   const sheetRef = useRef<BottomSheetMethods>(null);
 
-  useEffect(() => {
-    if (!isOpen || presentation !== "form") {
-      return;
-    }
+  const formSheet = presentation === "form";
+  const openIndex = formSheet ? EXPANDED_FORM_INDEX : CONTENT_SHEET_INDEX;
+  const sheetIndex = isOpen ? openIndex : CLOSED_SHEET_INDEX;
 
-    const animationFrame = requestAnimationFrame(() => {
-      sheetRef.current?.expand();
-    });
+  useEffect(
+    /** Expand an open form once the native sheet has mounted. */
+    function expandMountedForm(): (() => void) | undefined {
+      if (!isOpen || !formSheet) return;
 
-    return () => {
-      cancelAnimationFrame(animationFrame);
-    };
-  }, [isOpen, presentation]);
+      const animationFrame = requestAnimationFrame(expandNativeSheet);
+      return cancelExpansion;
+
+      /** Wait for the native sheet ref to become available on the next frame. */
+      function expandNativeSheet(): void {
+        sheetRef.current?.expand();
+      }
+
+      /** A closing or unmounted sheet must not receive the pending expansion. */
+      function cancelExpansion(): void {
+        cancelAnimationFrame(animationFrame);
+      }
+    },
+    [isOpen, formSheet],
+  );
 
   return (
     <BottomSheet
       backgroundStyle={{ backgroundColor }}
-      enableDynamicSizing={presentation === "content"}
+      enableDynamicSizing={!formSheet}
       enablePanDownToClose
       handleComponent={null}
-      index={isOpen ? (presentation === "form" ? 1 : 0) : -1}
+      index={sheetIndex}
       key={isOpen ? "open" : "closed"}
       onClose={onDismiss}
       ref={sheetRef}
-      snapPoints={presentation === "form" ? ["50%", "100%"] : undefined}
+      snapPoints={formSheet ? [...FORM_SNAP_POINTS] : undefined}
     >
-      <BottomSheetView
-        style={presentation === "form" ? { flex: 1 } : undefined}
-      >
+      <BottomSheetView style={formSheet ? { flex: 1 } : undefined}>
         {children}
       </BottomSheetView>
     </BottomSheet>

@@ -17,6 +17,7 @@ export interface MockedLocationState {
 
 export type LocationState = RealLocationState | MockedLocationState;
 
+/** Retain the last fix while the location watcher is acquiring a fresh one. */
 export function getRetainedPosition(
   state: LocationState,
 ): LocationDescriptor | undefined {

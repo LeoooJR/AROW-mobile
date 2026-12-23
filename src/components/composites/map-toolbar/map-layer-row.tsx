@@ -1,16 +1,17 @@
 import { type ReactElement } from "react";
 import { Text, View } from "react-native";
 
-import Switch from "@/components/primitives/switch";
+import Switch, { type SwitchValueChange } from "@/components/primitives/switch";
 
 interface MapLayerRowProps {
   readonly accessibilityNoun: string;
   readonly checked: boolean;
   readonly label: string;
-  readonly onValueChange: (checked: boolean) => void;
+  readonly onValueChange: (change: SwitchValueChange) => void;
   readonly testID: string;
 }
 
+/** Pair each controlled layer switch with a label that describes its next action. */
 export default function MapLayerRow({
   accessibilityNoun,
   checked,

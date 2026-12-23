@@ -23,6 +23,7 @@ import type { LocationDescriptor } from "@/types/location-descriptor";
 
 type LoadExecutor = () => Promise<MockLocationExecutor>;
 
+/** Distinguish unavailable native support from other executor startup failures. */
 function errorCode(error: unknown): string {
   return error instanceof Error && error.message === "UNSUPPORTED_PLATFORM"
     ? "UNSUPPORTED_PLATFORM"
@@ -35,35 +36,36 @@ export class SimulationController {
   private operation = 0;
   private snapshotRequest = 0;
 
+  /** Allow the caller to supply the platform executor when simulation is first needed. */
   constructor(private readonly loadExecutor: LoadExecutor) {}
 
+  /** Expose the current snapshot before a consumer starts observing transitions. */
   get state(): SimulationState {
     return this.simulationState;
   }
 
+  /** Deliver the current state and later transitions to the active consumer. */
   subscribe(listener: (state: SimulationState) => void): () => void {
     this.listener = listener;
     listener(this.simulationState);
-    return () => {
+    /** Preserve a newer listener if a previous subscriber tears down late. */
+    const unsubscribe = (): void => {
       if (this.listener === listener) this.listener = undefined;
     };
+    return unsubscribe;
   }
 
+  /** Start a new operation only when there is no previous simulation to clean up. */
   start(milestone: Milestone): Promise<boolean> | undefined {
-    if (
-      !isSimulationStopped(this.simulationState) &&
-      !(
-        isSimulationError(this.simulationState) &&
-        !this.simulationState.mayBeActive
-      )
-    ) {
-      return;
-    }
+    const state = this.simulationState;
+    const canRetryStart = isSimulationError(state) && !state.mayBeActive;
+    if (!isSimulationStopped(state) && !canRetryStart) return;
     const operation = ++this.operation;
     this.publish({ status: "checking" });
     return this.runStart(operation, milestone);
   }
 
+  /** Cancel pending startup or release owned providers before returning to idle. */
   stop(): void {
     const previous = this.simulationState;
     if (isSimulationCanceling(previous) || previous.status === "stopping")
@@ -84,6 +86,7 @@ export class SimulationController {
     void this.cleanup(operation, previous.position);
   }
 
+  /** Clear a recoverable start error without dismissing a newer native result. */
   dismissStartError(expectedState: SimulationState): void {
     if (
       this.simulationState !== expectedState ||
@@ -95,6 +98,7 @@ export class SimulationController {
     this.publish({ status: "idle" });
   }
 
+  /** Refresh the app state after native events without overwriting a command in flight. */
   async reconcile(): Promise<void> {
     if (this.listener === undefined || isSimulationBusy(this.simulationState))
       return;
@@ -112,19 +116,20 @@ export class SimulationController {
           isSimulationRunning(this.simulationState))
       ) {
         this.publish(
-          simulationError(
-            "SIMULATION_UNAVAILABLE",
-            "reconciliation",
-            true,
-            isSimulationStopRequired(this.simulationState)
+          simulationError({
+            code: "SIMULATION_UNAVAILABLE",
+            origin: "reconciliation",
+            mayBeActive: true,
+            position: isSimulationStopRequired(this.simulationState)
               ? this.simulationState.position
               : undefined,
-          ),
+          }),
         );
       }
     }
   }
 
+  /** Run readiness and apply in order, and finish cleanup if startup was canceled. */
   private async runStart(
     operation: number,
     milestone: Milestone,
@@ -141,25 +146,25 @@ export class SimulationController {
       if (!this.isCurrent(operation)) return false;
       if (!isSimulationCanceling(this.simulationState)) {
         this.publish(
-          simulationError(
-            errorCode(error),
-            "start",
-            isSimulationStarting(this.simulationState),
-          ),
+          simulationError({
+            code: errorCode(error),
+            origin: "start",
+            mayBeActive: isSimulationStarting(this.simulationState),
+          }),
         );
       }
       return false;
     } finally {
-      if (
-        executor !== undefined &&
+      const currentStartWasCanceled =
         this.isCurrent(operation) &&
-        isSimulationCanceling(this.simulationState)
-      ) {
+        isSimulationCanceling(this.simulationState);
+      if (executor !== undefined && currentStartWasCanceled) {
         await this.cleanup(operation, undefined, executor);
       }
     }
   }
 
+  /** Prevent a stale or unready operation from applying a location. */
   private async checkReadiness(
     operation: number,
     executor: MockLocationExecutor,
@@ -167,12 +172,19 @@ export class SimulationController {
     const readiness = await executor.checkReadiness();
     if (!this.isCurrent(operation)) return false;
     if (!readiness.ready) {
-      this.publish(simulationError(readiness.code, "start", false));
+      this.publish(
+        simulationError({
+          code: readiness.code,
+          origin: "start",
+          mayBeActive: false,
+        }),
+      );
       return false;
     }
     return true;
   }
 
+  /** Apply the searched milestone coordinates only for the operation that requested them. */
   private async applyMilestone(
     operation: number,
     executor: MockLocationExecutor,
@@ -191,6 +203,7 @@ export class SimulationController {
     }
   }
 
+  /** Use native provider ownership to decide whether a failed attempt still needs cleanup. */
   private applyStartResult(result: NativeStartResult): void {
     switch (result.status) {
       case "running":
@@ -201,14 +214,25 @@ export class SimulationController {
         break;
       case "error":
         this.publish(
-          simulationError(result.code, "start", result.ownsProviders),
+          simulationError({
+            code: result.code,
+            origin: "start",
+            mayBeActive: result.ownsProviders,
+          }),
         );
         break;
       case "stopped":
-        this.publish(simulationError("APPLY_FAILED", "start", false));
+        this.publish(
+          simulationError({
+            code: "APPLY_FAILED",
+            origin: "start",
+            mayBeActive: false,
+          }),
+        );
     }
   }
 
+  /** Keep a failed stop retryable when Android may still own mock providers. */
   private async cleanup(
     operation: number,
     position?: LocationDescriptor,
@@ -223,22 +247,28 @@ export class SimulationController {
       this.publish(
         result.status === "stopped"
           ? { status: "idle" }
-          : simulationError(
-              result.code,
-              "cleanup",
-              result.ownsProviders,
+          : simulationError({
+              code: result.code,
+              origin: "cleanup",
+              mayBeActive: result.ownsProviders,
               position,
-            ),
+            }),
       );
     } catch {
       if (this.isCurrent(operation)) {
         this.publish(
-          simulationError("CLEANUP_FAILED", "cleanup", true, position),
+          simulationError({
+            code: "CLEANUP_FAILED",
+            origin: "cleanup",
+            mayBeActive: true,
+            position,
+          }),
         );
       }
     }
   }
 
+  /** Reflect native changes that occurred while the JavaScript consumer was away. */
   private applySnapshot(snapshot: NativeSnapshot): void {
     if (snapshot.status === "running") {
       this.publish({
@@ -246,16 +276,16 @@ export class SimulationController {
         status: "running",
       });
     } else if (snapshot.status === "error") {
+      const state = this.simulationState;
+      const keepPosition =
+        isSimulationStopRequired(state) && !isSimulationCanceling(state);
       this.publish(
-        simulationError(
-          snapshot.code,
-          "reconciliation",
-          snapshot.ownsProviders,
-          isSimulationStopRequired(this.simulationState) &&
-            !isSimulationCanceling(this.simulationState)
-            ? this.simulationState.position
-            : undefined,
-        ),
+        simulationError({
+          code: snapshot.code,
+          origin: "reconciliation",
+          mayBeActive: snapshot.ownsProviders,
+          position: keepPosition ? state.position : undefined,
+        }),
       );
     } else if (
       snapshot.status === "stopped" &&
@@ -265,10 +295,12 @@ export class SimulationController {
     }
   }
 
+  /** Prevent a superseded command from publishing a result into the current session. */
   private isCurrent(operation: number): boolean {
     return this.operation === operation;
   }
 
+  /** Ensure a reconciliation read still belongs to the current observer and operation. */
   private isFreshSnapshot(operation: number, request: number): boolean {
     return (
       this.listener !== undefined &&
@@ -278,6 +310,7 @@ export class SimulationController {
     );
   }
 
+  /** Update the controller snapshot before notifying its active consumer. */
   private publish(state: SimulationState): void {
     this.simulationState = state;
     this.listener?.(state);

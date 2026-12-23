@@ -16,57 +16,67 @@ const point = new Milestone({
 
 test.each(["light", "dark"] as const)(
   "%s navigation exposes destination labels, callbacks, and updated counter",
-  async (theme) => {
-    jest.mocked(useColorScheme).mockReturnValue(theme);
-    const onPrevious = jest.fn(),
-      onNext = jest.fn(),
-      user = userEvent.setup();
-    const view = await render(
-      <MilestoneNavigation
-        neighbours={{
-          previous: point,
-          current: point,
-          next: point,
-          positionInSection: 2,
-          total: 3,
-        }}
-        onPrevious={onPrevious}
-        onNext={onNext}
-      />,
-    );
-    expect(screen.getByText("2 sur 3")).toBeOnTheScreen();
-    await user.press(
-      screen.getByRole("button", {
-        name: "Afficher le point kilométrique précédent, 509+000",
-      }),
-    );
-    await user.press(
-      screen.getByRole("button", {
-        name: "Afficher le point kilométrique suivant, 509+000",
-      }),
-    );
-    expect(onPrevious).toHaveBeenCalledTimes(1);
-    expect(onNext).toHaveBeenCalledTimes(1);
-    await view.rerender(
-      <MilestoneNavigation
-        neighbours={{
-          previous: point,
-          current: point,
-          positionInSection: 3,
-          total: 3,
-        }}
-      />,
-    );
-    expect(screen.getByText("3 sur 3")).toBeOnTheScreen();
-    expect(
-      screen.getByRole("button", {
-        name: "Afficher le point kilométrique suivant",
-      }),
-    ).toBeDisabled();
-  },
+  presentsAdjacentMilestoneNavigation,
 );
 
-test("loading, missing records, and singleton boundaries disable navigation; errors allow retry", async () => {
+/** Navigation needs the adjacent labels and ordinal position for each recorded point. */ async function presentsAdjacentMilestoneNavigation(
+  theme: "light" | "dark",
+): Promise<void> {
+  jest.mocked(useColorScheme).mockReturnValue(theme);
+  const onPrevious = jest.fn(),
+    onNext = jest.fn(),
+    user = userEvent.setup();
+  const view = await render(
+    <MilestoneNavigation
+      neighbours={{
+        previous: point,
+        current: point,
+        next: point,
+        positionInSection: 2,
+        total: 3,
+      }}
+      onPrevious={onPrevious}
+      onNext={onNext}
+    />,
+  );
+  expect(screen.getByText("2 sur 3")).toBeOnTheScreen();
+  await user.press(
+    screen.getByRole("button", {
+      name: "Afficher le point kilométrique précédent, 509+000",
+    }),
+  );
+  await user.press(
+    screen.getByRole("button", {
+      name: "Afficher le point kilométrique suivant, 509+000",
+    }),
+  );
+  expect(onPrevious).toHaveBeenCalledTimes(1);
+  expect(onNext).toHaveBeenCalledTimes(1);
+  await view.rerender(
+    <MilestoneNavigation
+      neighbours={{
+        previous: point,
+        current: point,
+        positionInSection: 3,
+        total: 3,
+      }}
+    />,
+  );
+  expect(screen.getByText("3 sur 3")).toBeOnTheScreen();
+  expect(
+    screen.getByRole("button", {
+      name: "Afficher le point kilométrique suivant",
+    }),
+  ).toBeDisabled();
+}
+
+test(
+  "loading, missing records, and singleton boundaries disable navigation; errors allow retry",
+  loadingMissingRecordsAndSingletonBoundariesDisableNavigationErrorsAllowRetry,
+);
+
+/** Loading, missing records, and singleton boundaries disable navigation; errors allow retry. */
+async function loadingMissingRecordsAndSingletonBoundariesDisableNavigationErrorsAllowRetry(): Promise<void> {
   const view = await render(<MilestoneNavigation loading />);
   expect(screen.getByText("—")).toBeOnTheScreen();
   expect(screen.getByRole("button", { name: /précédent/ })).toBeDisabled();
@@ -86,4 +96,4 @@ test("loading, missing records, and singleton boundaries disable navigation; err
   expect(screen.getByText("—")).toBeOnTheScreen();
   expect(screen.getByRole("button", { name: /précédent/ })).toBeEnabled();
   expect(screen.getByRole("button", { name: /suivant/ })).toBeEnabled();
-});
+}

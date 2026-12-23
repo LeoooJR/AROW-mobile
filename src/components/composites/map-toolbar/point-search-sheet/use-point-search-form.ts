@@ -17,6 +17,7 @@ import type { Railway } from "@arow/contract/domain/railway";
 
 const EMPTY_RAILWAYS: readonly Railway[] = [];
 
+/** Join form transitions with asynchronous catalogue and milestone lookup. */
 export default function usePointSearchForm(
   search: MilestoneSearchModel,
 ): PointSearchFormModel {
@@ -32,11 +33,22 @@ export default function usePointSearchForm(
     resetLine,
     selectLine: selectSearchLine,
     selectSection: selectSearchSection,
-  } = useMemo(() => createPointSearchFormActions(dispatch), [dispatch]);
+  } = useMemo(
+    /** Keep input callbacks stable while the form uses the same reducer. */
+    function bindSearchFormActions(): ReturnType<
+      typeof createPointSearchFormActions
+    > {
+      return createPointSearchFormActions(dispatch);
+    },
+    [dispatch],
+  );
   const railways =
     search.state.status === "ready" ? search.state.railways : EMPTY_RAILWAYS;
   const results = useMemo(
-    () => searchRailways(railways, state.query),
+    /** Filter the loaded catalogue without repeating the search on unrelated form updates. */
+    function resolveLineSearchResults(): ReturnType<typeof searchRailways> {
+      return searchRailways(railways, state.query);
+    },
     [railways, state.query],
   );
   const line = selectedLine(state.selection);

@@ -15,6 +15,7 @@ const CENTER_ICON_COLORS = {
   light: "#0A0A0A",
 } as const;
 
+/** Expose the map recenter action at the current location-control width. */
 export default function CenterLocationButton({
   locationKind,
   onPress,

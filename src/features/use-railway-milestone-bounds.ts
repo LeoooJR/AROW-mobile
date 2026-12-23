@@ -14,6 +14,7 @@ export interface RailwayMilestoneBoundsModel {
   readonly onLast: () => void;
 }
 
+/** Expose recorded section boundaries even when they require an on-demand retry. */
 export function useRailwayMilestoneBounds(
   section: RailwaySection | undefined,
   findBounds: RailwayReferenceModel["findRailwayMilestoneBounds"],
@@ -21,17 +22,32 @@ export function useRailwayMilestoneBounds(
   onFailure: () => void,
 ): RailwayMilestoneBoundsModel {
   const { state, run } = useSelectionLookup(section?.id, findBounds, onFailure);
-  const focus = (boundary: Boundary) => {
-    run((bounds) => {
-      const point = bounds?.[boundary];
-      if (point !== undefined) onFocus(point.coordinates);
-    });
-  };
   return {
     bounds: state.status === "ready" ? state.data : undefined,
     loading: state.status === "loading",
     retryable: state.status === "error",
-    onFirst: () => focus("first"),
-    onLast: () => focus("last"),
+    onFirst: focusFirstRecordedMilestone,
+    onLast: focusLastRecordedMilestone,
   };
+
+  /** Anchor exploration at the first milestone recorded for this section. */
+  function focusFirstRecordedMilestone(): void {
+    focus("first");
+  }
+
+  /** Keep the existing map focus when a section has no recorded boundary. */
+  function focus(boundary: Boundary): void {
+    run(focusRecordedBoundary);
+
+    /** Recenter using the database position, which may differ from the geometry endpoint. */
+    function focusRecordedBoundary(bounds: RailwayMilestoneBounds): void {
+      const milestone = bounds?.[boundary];
+      if (milestone !== undefined) onFocus(milestone.coordinates);
+    }
+  }
+
+  /** Anchor exploration at the last milestone recorded for this section. */
+  function focusLastRecordedMilestone(): void {
+    focus("last");
+  }
 }

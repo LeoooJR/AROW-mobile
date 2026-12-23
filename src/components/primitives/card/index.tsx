@@ -13,12 +13,18 @@ export type CardProps = React.ComponentPropsWithoutRef<typeof View> &
   };
 
 const Card = React.forwardRef<React.ComponentRef<typeof View>, CardProps>(
-  function Card({ className, size = "default", ...props }, ref) {
-    return (
-      <View className={cardStyle({ className, size })} ref={ref} {...props} />
-    );
-  },
+  renderCard,
 );
+
+/** Keep native surface styling and forwarded layout refs consistent across card sizes. */
+function renderCard(
+  { className, size = "default", ...props }: CardProps,
+  ref: React.ForwardedRef<React.ComponentRef<typeof View>>,
+): React.ReactElement {
+  return (
+    <View className={cardStyle({ className, size })} ref={ref} {...props} />
+  );
+}
 
 Card.displayName = "Card";
 

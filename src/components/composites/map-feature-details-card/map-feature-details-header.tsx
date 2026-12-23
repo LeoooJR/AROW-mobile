@@ -14,6 +14,7 @@ interface MapFeatureDetailsHeaderProps {
   readonly title: string;
 }
 
+/** Keep selection identity and expansion controls available while card details change. */
 export default function MapFeatureDetailsHeader({
   expanded,
   onToggle,

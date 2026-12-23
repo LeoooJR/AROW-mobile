@@ -1,26 +1,39 @@
+import { advanceReactTimers } from "@/tests/advance-react-timers";
 import { RailwaySectionId } from "@arow/contract/domain/railway-section-id";
 import { MilestoneId } from "@arow/contract/domain/milestone-id";
-import { act, renderHook } from "@testing-library/react-native";
+import { renderHook } from "@testing-library/react-native";
 
 import { useRailwayReference } from "@/features/use-railway-reference";
 import RailwayReferenceProvider from "./provider.web";
 import { useVisibleMilestones } from "@/features/use-visible-milestones";
 
-describe("RailwayReferenceProvider web fallback", () => {
-  test("supports the shared viewport hook with stable empty results", async () => {
+describe(
+  "RailwayReferenceProvider web fallback",
+  registerRailwayReferenceProviderWebFallbackTests,
+);
+
+/** Exercise unavailable browser reference data through the same provider interface. */
+function registerRailwayReferenceProviderWebFallbackTests(): void {
+  test(
+    "supports the shared viewport hook with stable empty results",
+    supportsSharedViewportHookWithStableEmptyResults,
+  );
+
+  /** Supports the shared viewport hook with stable empty results. */
+  async function supportsSharedViewportHookWithStableEmptyResults(): Promise<void> {
     jest.useFakeTimers();
     try {
       const view = await renderHook(
         () => ({
           reference: useRailwayReference(),
-          points: useVisibleMilestones(
-            { bounds: [4, 45, 5, 46], zoom: 15 },
-            true,
-          ),
+          points: useVisibleMilestones({
+            viewport: { bounds: [4, 45, 5, 46], zoom: 15 },
+            visible: true,
+          }),
         }),
         { wrapper: RailwayReferenceProvider },
       );
-      await act(async () => jest.advanceTimersByTime(151));
+      await advanceReactTimers(151);
       expect(view.result.current.points).toEqual([]);
       const first = await view.result.current.reference.findVisibleMilestones(
         [4, 45, 5, 46],
@@ -36,8 +49,14 @@ describe("RailwayReferenceProvider web fallback", () => {
     } finally {
       jest.useRealTimers();
     }
-  });
-  test("supplies unavailable state and an inert lookup", async () => {
+  }
+  test(
+    "supplies unavailable state and an inert lookup",
+    suppliesUnavailableStateAndInertLookup,
+  );
+
+  /** Supplies unavailable state and an inert lookup. */
+  async function suppliesUnavailableStateAndInertLookup(): Promise<void> {
     const view = await renderHook(() => useRailwayReference(), {
       wrapper: RailwayReferenceProvider,
     });
@@ -53,5 +72,5 @@ describe("RailwayReferenceProvider web fallback", () => {
         new MilestoneId(new RailwaySectionId("893000", 1), 509_000),
       ),
     ).resolves.toBeUndefined();
-  });
-});
+  }
+}

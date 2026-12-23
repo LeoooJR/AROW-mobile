@@ -8,13 +8,15 @@ internal class MockProviderOwnership(
   var providers: Set<String> = recovered.toSet()
     private set
 
-  fun claim(provider: String) {
+  /** Record ownership durably before any platform resource can be installed. */
+  fun claim(provider: String): Unit {
     val next = providers + provider
     // Write ahead: process death after installation must not lose ownership.
     persist(next)
     providers = next
   }
 
+  /** Forget a provider only after Android removal and durable claim updates both succeed. */
   fun releaseAll(remove: (String) -> Unit): Boolean {
     for (provider in providers.toList()) {
       try {

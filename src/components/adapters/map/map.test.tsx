@@ -1,3 +1,4 @@
+import { waitForMockCalls } from "@/tests/wait-for-mock-calls";
 import { RailwaySectionId } from "@arow/contract/domain/railway-section-id";
 import { MilestoneId } from "@arow/contract/domain/milestone-id";
 import {
@@ -6,7 +7,6 @@ import {
   render,
   screen,
   userEvent,
-  waitFor,
 } from "@testing-library/react-native";
 import { fetch } from "expo/fetch";
 import * as ReactNative from "react-native";
@@ -22,8 +22,23 @@ import { DARK_MAP_STYLE } from "./style-dark";
 import { LIGHT_MAP_STYLE } from "./style-light";
 import Map from "./map";
 
-jest.mock("expo/fetch", () => ({ fetch: jest.fn() }));
-jest.mock("expo-splash-screen", () => ({ hide: jest.fn() }));
+jest.mock(
+  "expo/fetch",
+  /** Expose deterministic network outcomes while startup runs in Jest. */
+  function mockFetchModule(): Pick<typeof import("expo/fetch"), "fetch"> {
+    return { fetch: jest.fn() };
+  },
+);
+jest.mock(
+  "expo-splash-screen",
+  /** Observe when startup releases the splash without invoking Android drawing. */
+  function mockSplashScreen(): Pick<
+    typeof import("expo-splash-screen"),
+    "hide"
+  > {
+    return { hide: jest.fn() };
+  },
+);
 
 const MILESTONE = new Milestone({
   id: new MilestoneId(new RailwaySectionId("001000", 1), 241_000),
@@ -103,8 +118,17 @@ jest.mock("./railway-lines-source", () => {
   };
 });
 
-describe("Map", () => {
-  test("reports viewport bounds while an empty point array permits startup", async () => {
+describe("Map", registerMapTests);
+
+/** Exercise renderer events through the adapter so its lifecycle matches the route contract. */
+function registerMapTests(): void {
+  test(
+    "reports viewport bounds while an empty point array permits startup",
+    reportsViewportBoundsWhileEmptyPointArrayPermitsStartup,
+  );
+
+  /** Reports viewport bounds while an empty point array permits startup. */
+  async function reportsViewportBoundsWhileEmptyPointArrayPermitsStartup(): Promise<void> {
     const onViewportChange = jest.fn(),
       onReady = jest.fn();
     await render(
@@ -128,8 +152,14 @@ describe("Map", () => {
       "didFinishRenderingFrameFully",
     );
     expect(onReady).toHaveBeenCalledTimes(1);
-  });
-  test("a reported render still permits one subsequent loading failure", async () => {
+  }
+  test(
+    "a reported render still permits one subsequent loading failure",
+    aReportedRenderStillPermitsOneSubsequentLoadingFailure,
+  );
+
+  /** A reported render still permits one subsequent loading failure. */
+  async function aReportedRenderStillPermitsOneSubsequentLoadingFailure(): Promise<void> {
     const onReady = jest.fn();
     const onLoadError = jest.fn();
     await render(
@@ -153,9 +183,15 @@ describe("Map", () => {
     );
     expect(onReady).toHaveBeenCalledTimes(1);
     expect(onLoadError).toHaveBeenCalledTimes(1);
-  });
+  }
 
-  test("removing startup callbacks detaches render and loading-error listeners", async () => {
+  test(
+    "removing startup callbacks detaches render and loading-error listeners",
+    removingStartupCallbacksDetachesRenderAndLoadingErrorListeners,
+  );
+
+  /** Removing startup callbacks detaches render and loading-error listeners. */
+  async function removingStartupCallbacksDetachesRenderAndLoadingErrorListeners(): Promise<void> {
     const onReady = jest.fn();
     const onLoadError = jest.fn();
     const view = await render(
@@ -173,9 +209,15 @@ describe("Map", () => {
     );
     expect(onReady).not.toHaveBeenCalled();
     expect(onLoadError).not.toHaveBeenCalled();
-  });
+  }
 
-  test("accepts a fully rendered frame after loading style when no new map-cycle event arrives", async () => {
+  test(
+    "accepts a fully rendered frame after loading style when no new map-cycle event arrives",
+    acceptsFullyRenderedFrameAfterLoadingStyleWhenNoNewMapCycleEventArrives,
+  );
+
+  /** Accepts a fully rendered frame after loading style when no new map-cycle event arrives. */
+  async function acceptsFullyRenderedFrameAfterLoadingStyleWhenNoNewMapCycleEventArrives(): Promise<void> {
     const onReady = jest.fn();
     await render(
       <Map
@@ -195,8 +237,14 @@ describe("Map", () => {
       "didFinishRenderingFrameFully",
     );
     expect(onReady).toHaveBeenCalledTimes(1);
-  });
-  test("ignores partial rendering and missing sources before reporting readiness once", async () => {
+  }
+  test(
+    "ignores partial rendering and missing sources before reporting readiness once",
+    ignoresPartialRenderingAndMissingSourcesBeforeReportingReadinessOnce,
+  );
+
+  /** Ignores partial rendering and missing sources before reporting readiness once. */
+  async function ignoresPartialRenderingAndMissingSourcesBeforeReportingReadinessOnce(): Promise<void> {
     const onReady = jest.fn();
     const view = await render(<Map onReady={onReady} />);
     await fireEvent(
@@ -227,9 +275,15 @@ describe("Map", () => {
       "didFinishRenderingMapFully",
     );
     expect(onReady).toHaveBeenCalledTimes(1);
-  });
+  }
 
-  test("reports startup loading failure once and cannot report ready afterward", async () => {
+  test(
+    "reports startup loading failure once and cannot report ready afterward",
+    reportsStartupLoadingFailureOnceAndCannotReportReadyAfterward,
+  );
+
+  /** Reports startup loading failure once and cannot report ready afterward. */
+  async function reportsStartupLoadingFailureOnceAndCannotReportReadyAfterward(): Promise<void> {
     const onReady = jest.fn();
     const onLoadError = jest.fn();
     await render(
@@ -249,12 +303,21 @@ describe("Map", () => {
     );
     expect(onLoadError).toHaveBeenCalledTimes(1);
     expect(onReady).not.toHaveBeenCalled();
-  });
-  afterEach(() => {
-    jest.restoreAllMocks();
-  });
+  }
+  afterEach(restoreMapPlatformSpies);
 
-  test("uses the light map style and keeps an empty milestone anchor", async () => {
+  /** Prevent one theme or renderer setting from carrying over to the next map case. */
+  function restoreMapPlatformSpies(): void {
+    jest.restoreAllMocks();
+  }
+
+  test(
+    "uses the light map style and keeps an empty milestone anchor",
+    usesLightMapStyleAndKeepsEmptyMilestoneAnchor,
+  );
+
+  /** Uses the light map style and keeps an empty milestone anchor. */
+  async function usesLightMapStyleAndKeepsEmptyMilestoneAnchor(): Promise<void> {
     jest.spyOn(ReactNative, "useColorScheme").mockReturnValue("light");
 
     await render(<Map recenterRequest={3} />);
@@ -274,9 +337,15 @@ describe("Map", () => {
     expect(screen.queryByTestId("mock-user-location-marker")).toBeNull();
     expect(screen.getByTestId("mock-milestone-layer")).not.toHaveProp("data");
     expect(screen.queryByTestId("mock-railway-lines-source")).toBeNull();
-  });
+  }
 
-  test("uses the dark style and forwards location to camera and marker", async () => {
+  test(
+    "uses the dark style and forwards location to camera and marker",
+    usesDarkStyleAndForwardsLocationToCameraAndMarker,
+  );
+
+  /** Uses the dark style and forwards location to camera and marker. */
+  async function usesDarkStyleAndForwardsLocationToCameraAndMarker(): Promise<void> {
     jest.spyOn(ReactNative, "useColorScheme").mockReturnValue("dark");
     const location = {
       heading: 90,
@@ -302,9 +371,15 @@ describe("Map", () => {
       "bearing",
       0,
     );
-  });
+  }
 
-  test("updates marker rotation input after the map bearing changes", async () => {
+  test(
+    "updates marker rotation input after the map bearing changes",
+    updatesMarkerRotationInputAfterMapBearingChanges,
+  );
+
+  /** Updates marker rotation input after the map bearing changes. */
+  async function updatesMarkerRotationInputAfterMapBearingChanges(): Promise<void> {
     jest.spyOn(ReactNative, "useColorScheme").mockReturnValue("light");
     const location = { heading: null, latitude: 48, longitude: 2 };
     await render(<Map location={location} />);
@@ -317,9 +392,15 @@ describe("Map", () => {
       "bearing",
       37,
     );
-  });
+  }
 
-  test("forwards viewport milestones to its presentation layer", async () => {
+  test(
+    "forwards viewport milestones to its presentation layer",
+    forwardsViewportMilestonesToItsPresentationLayer,
+  );
+
+  /** Forwards viewport milestones to its presentation layer. */
+  async function forwardsViewportMilestonesToItsPresentationLayer(): Promise<void> {
     jest.spyOn(ReactNative, "useColorScheme").mockReturnValue("light");
 
     await render(<Map milestoneData={[MILESTONE]} />);
@@ -331,9 +412,15 @@ describe("Map", () => {
       "visible",
       true,
     );
-  });
+  }
 
-  test("forwards searched milestone focus independently from location recentering", async () => {
+  test(
+    "forwards searched milestone focus independently from location recentering",
+    forwardsSearchedMilestoneFocusIndependentlyFromLocationRecentering,
+  );
+
+  /** Forwards searched milestone focus independently from location recentering. */
+  async function forwardsSearchedMilestoneFocusIndependentlyFromLocationRecentering(): Promise<void> {
     await render(
       <Map focusLocation={MILESTONE.coordinates} focusRequest={4} />,
     );
@@ -343,9 +430,15 @@ describe("Map", () => {
       MILESTONE.coordinates,
     );
     expect(screen.getByTestId("mock-map-camera")).toHaveProp("focusRequest", 4);
-  });
+  }
 
-  test("forwards controlled railway and milestone visibility", async () => {
+  test(
+    "forwards controlled railway and milestone visibility",
+    forwardsControlledRailwayAndMilestoneVisibility,
+  );
+
+  /** Forwards controlled railway and milestone visibility. */
+  async function forwardsControlledRailwayAndMilestoneVisibility(): Promise<void> {
     await render(
       <Map
         layerVisibility={{ milestone: false, railway: false }}
@@ -362,9 +455,15 @@ describe("Map", () => {
       "visible",
       false,
     );
-  });
+  }
 
-  test("owns presses centrally and derives linked milestone selection", async () => {
+  test(
+    "owns presses centrally and derives linked milestone selection",
+    ownsPressesCentrallyAndDerivesLinkedMilestoneSelection,
+  );
+
+  /** Owns presses centrally and derives linked milestone selection. */
+  async function ownsPressesCentrallyAndDerivesLinkedMilestoneSelection(): Promise<void> {
     const onFeaturePress = jest.fn();
 
     await render(
@@ -403,12 +502,12 @@ describe("Map", () => {
     await fireEvent(screen.getByTestId("arow-map"), "press", {
       nativeEvent: { point: [100, 100], lngLat: [4.86, 45.74] },
     });
-    await waitFor(() => expect(onFeaturePress).toHaveBeenCalledTimes(1));
+    await waitForMockCalls(onFeaturePress, 1);
     expect(onFeaturePress).toHaveBeenCalledWith(
       expect.objectContaining({ id: MILESTONE.id }),
     );
-  });
-});
+  }
+}
 
 function StartupMap({ startup }: { readonly startup: AppStartupResult }) {
   const onReady = useMapStartup(startup);
@@ -449,18 +548,29 @@ async function renderFullMap() {
   await fireEvent(screen.getByTestId("arow-map"), "didFinishRenderingMapFully");
 }
 
-describe("Map startup integration", () => {
-  beforeEach(() => jest.mocked(fetch).mockReset());
+describe("Map startup integration", registerMapStartupIntegrationTests);
 
-  test("render then failure stays in error after late metadata success, and retry can become ready", async () => {
-    let resolve!: (value: BasemapResponse) => void;
+/** Check that the route reports readiness from the renderer and network availability together. */
+function registerMapStartupIntegrationTests(): void {
+  beforeEach(resetMapMetadataFetch);
+
+  /** Supply independent basemap metadata for each map case. */
+  function resetMapMetadataFetch(): void {
+    jest.mocked(fetch).mockReset();
+  }
+
+  test(
+    "render then failure stays in error after late metadata success, and retry can become ready",
+    renderThenFailureStaysInErrorAfterLateMetadataSuccessAndRetryCanBecomeReady,
+  );
+
+  /** Render then failure stays in error after late metadata success, and retry can become ready. */
+  async function renderThenFailureStaysInErrorAfterLateMetadataSuccessAndRetryCanBecomeReady(): Promise<void> {
+    const { promise: basemapReply, resolve } =
+      Promise.withResolvers<BasemapResponse>();
     jest
       .mocked(fetch)
-      .mockReturnValueOnce(
-        new Promise((done) => {
-          resolve = done;
-        }),
-      )
+      .mockReturnValueOnce(basemapReply)
       .mockResolvedValueOnce(basemapResponse());
     await render(<StartupHarness />);
     await renderFullMap();
@@ -478,9 +588,15 @@ describe("Map startup integration", () => {
     await renderFullMap();
     expect(screen.getByRole("status")).toHaveTextContent("ready");
     expect(fetch).toHaveBeenCalledTimes(2);
-  });
+  }
 
-  test("successful startup ignores subsequent map-loading failures", async () => {
+  test(
+    "successful startup ignores subsequent map-loading failures",
+    successfulStartupIgnoresSubsequentMapLoadingFailures,
+  );
+
+  /** Successful startup ignores subsequent map-loading failures. */
+  async function successfulStartupIgnoresSubsequentMapLoadingFailures(): Promise<void> {
     jest.mocked(fetch).mockResolvedValue(basemapResponse());
     await render(<StartupHarness />);
     await renderFullMap();
@@ -489,5 +605,5 @@ describe("Map startup integration", () => {
     expect(screen.getByRole("status")).toHaveTextContent("ready");
     expect(screen.queryByRole("button", { name: "Réessayer" })).toBeNull();
     expect(fetch).toHaveBeenCalledTimes(1);
-  });
-});
+  }
+}

@@ -6,8 +6,17 @@ jest.mock("@gluestack-ui/core/toast/creator", () => ({
   createToastHook: () => jest.fn(),
 }));
 
-describe("Toast", () => {
-  test("renders the default solid presentation", async () => {
+describe("Toast", registerToastTests);
+
+/** Keep feedback presentation and actions stable across toast intents. */
+function registerToastTests(): void {
+  test(
+    "renders the default solid presentation",
+    rendersDefaultSolidPresentation,
+  );
+
+  /** Renders the default solid presentation. */
+  async function rendersDefaultSolidPresentation(): Promise<void> {
     await render(
       <Toast testID="toast">
         <ToastTitle>Connexion</ToastTitle>
@@ -27,9 +36,15 @@ describe("Toast", () => {
       "className",
       "text-[13px] leading-[19.5px] text-white dark:text-[#0A0A0A]",
     );
-  });
+  }
 
-  test("honors variants, class overrides, native props, and refs", async () => {
+  test(
+    "honors variants, class overrides, native props, and refs",
+    honorsVariantsClassOverridesNativePropsAndRefs,
+  );
+
+  /** Honors variants, class overrides, native props, and refs. */
+  async function honorsVariantsClassOverridesNativePropsAndRefs(): Promise<void> {
     const toastRef = { current: null };
 
     await render(
@@ -54,7 +69,7 @@ describe("Toast", () => {
       "custom-description",
     );
     expect(toastRef.current).not.toBeNull();
-  });
+  }
 
   test.each([
     ["error", "outline"],
@@ -62,13 +77,18 @@ describe("Toast", () => {
     ["warning", "outline"],
   ] as const)(
     "supports the %s action with the %s variant",
-    async (action, variant) => {
-      await render(<Toast action={action} testID="toast" variant={variant} />);
-
-      expect(screen.getByTestId("toast")).toHaveProp(
-        "className",
-        expect.stringContaining("bg-[#0A0A0A] dark:bg-white"),
-      );
-    },
+    keepsToastIntentAcrossActions,
   );
-});
+
+  /** Feedback intent remains available for both dismissal and recovery actions. */ async function keepsToastIntentAcrossActions(
+    action: "error" | "info" | "warning",
+    variant: "outline" | "solid",
+  ): Promise<void> {
+    await render(<Toast action={action} testID="toast" variant={variant} />);
+
+    expect(screen.getByTestId("toast")).toHaveProp(
+      "className",
+      expect.stringContaining("bg-[#0A0A0A] dark:bg-white"),
+    );
+  }
+}

@@ -7,8 +7,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MockProviderOwnershipTest {
+  /** Recovery may restore resource claims without restarting the last simulation. */
   @Test
-  fun processDeathRecoversClaimsWithoutSavingCoordinates() {
+  fun processDeathRecoversClaimsWithoutSavingCoordinates(): Unit {
     var saved = emptySet<String>()
     val first = MockProviderOwnership(saved) { saved = it }
     first.claim("gps")
@@ -21,15 +22,17 @@ class MockProviderOwnershipTest {
     assertTrue(saved.isEmpty())
   }
 
+  /** A failed durable write must prevent a resource from becoming untracked. */
   @Test
-  fun failedWriteAheadDoesNotAuthorizeInstallation() {
+  fun failedWriteAheadDoesNotAuthorizeInstallation(): Unit {
     val ownership = MockProviderOwnership(emptySet()) { error("disk unavailable") }
     assertThrows(IllegalStateException::class.java) { ownership.claim("gps") }
     assertTrue(ownership.providers.isEmpty())
   }
 
+  /** A successful removal clears the recovered claim and its persistent record. */
   @Test
-  fun recoveredClaimIsClearedWhenRemovalCallbackSucceeds() {
+  fun recoveredClaimIsClearedWhenRemovalCallbackSucceeds(): Unit {
     var saved = emptySet<String>()
     MockProviderOwnership(saved) { saved = it }.claim("gps")
     val restarted = MockProviderOwnership(saved) { saved = it }
@@ -37,8 +40,9 @@ class MockProviderOwnershipTest {
     assertTrue(saved.isEmpty())
   }
 
+  /** Retrying cleanup after a restart should target only providers that previously failed. */
   @Test
-  fun partialCleanupRetainsOnlyFailedClaimsAcrossRestart() {
+  fun partialCleanupRetainsOnlyFailedClaimsAcrossRestart(): Unit {
     var saved = setOf("gps", "network")
     val ownership = MockProviderOwnership(saved) { saved = it }
     assertFalse(ownership.releaseAll { if (it == "gps") error("authority unavailable") })
@@ -51,8 +55,9 @@ class MockProviderOwnershipTest {
     assertTrue(saved.isEmpty())
   }
 
+  /** Failure to persist removal leaves the claim available for a conservative retry. */
   @Test
-  fun persistenceFailureAfterRemovalKeepsCleanupRetryable() {
+  fun persistenceFailureAfterRemovalKeepsCleanupRetryable(): Unit {
     var writesAvailable = false
     var saved = setOf("gps")
     val ownership = MockProviderOwnership(saved) {

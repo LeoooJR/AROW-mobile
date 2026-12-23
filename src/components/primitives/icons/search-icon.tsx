@@ -5,6 +5,7 @@ import type { IconProps } from "@/components/primitives/icons/icon-props";
 
 export type SearchIconProps = IconProps;
 
+/** Identify the point-search action with the application's search glyph. */
 export default function SearchIcon({ color }: SearchIconProps): ReactElement {
   return (
     <Svg height={22} viewBox="0 0 24 24" width={22}>

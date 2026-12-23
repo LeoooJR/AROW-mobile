@@ -1,3 +1,5 @@
+import type { ReactElement } from "react";
+import { advanceReactTimers } from "@/tests/advance-react-timers";
 import { act, render, screen, userEvent } from "@testing-library/react-native";
 import { AppState, type AppStateStatus } from "react-native";
 
@@ -32,17 +34,17 @@ const model: SimulationModel = {
   dismissStartError: jest.fn(),
 };
 
+/** Render warning events against the state a simulator would expose at that moment. */
 function application(
   id: number,
-  running = true,
-  state?: SimulationModel["state"],
-) {
+  state: SimulationModel["state"] = model.state,
+): ReactElement {
   return (
     <SimulationContext.Provider
       value={{
         ...model,
         notificationWarningId: id,
-        state: state ?? (running ? model.state : { status: "idle" }),
+        state,
       }}
     >
       <SimulationNotificationWarning />
@@ -50,7 +52,10 @@ function application(
   );
 }
 
-beforeEach(() => {
+beforeEach(prepareNotificationWarningFixture);
+
+/** Set a deterministic foreground and timer state for each warning lifecycle. */
+function prepareNotificationWarningFixture(): void {
   jest.useFakeTimers();
   jest.clearAllMocks();
   AppState.currentState = "active";
@@ -61,14 +66,23 @@ beforeEach(() => {
     foreground = listener;
     return { remove };
   });
-});
+}
 
-afterEach(() => {
+afterEach(restoreWarningTimersAndSpies);
+
+/** Keep fake timing and app-state spies from affecting other warning cases. */
+function restoreWarningTimersAndSpies(): void {
   jest.useRealTimers();
   jest.restoreAllMocks();
-});
+}
 
-test("keeps one polite warning until dismissed and never repeats reconciliation", async () => {
+test(
+  "keeps one polite warning until dismissed and never repeats reconciliation",
+  keepsOnePoliteWarningUntilDismissedAndNeverRepeatsReconciliation,
+);
+
+/** Keeps one polite warning until dismissed and never repeats reconciliation. */
+async function keepsOnePoliteWarningUntilDismissedAndNeverRepeatsReconciliation(): Promise<void> {
   const view = await render(application(0));
   expect(show).not.toHaveBeenCalled();
   await view.rerender(application(1));
@@ -86,7 +100,7 @@ test("keeps one polite warning until dismissed and never repeats reconciliation"
   );
   expect(screen.getByText(/^Notifications désactivées\./)).toBeOnTheScreen();
   close.mockClear();
-  await act(async () => jest.advanceTimersByTime(60_000));
+  await advanceReactTimers(60_000);
   expect(close).not.toHaveBeenCalled();
   await userEvent
     .setup()
@@ -94,14 +108,20 @@ test("keeps one polite warning until dismissed and never repeats reconciliation"
   expect(close).toHaveBeenCalledWith(config.id);
   await view.rerender(application(1));
   expect(show).toHaveBeenCalledTimes(1);
-});
+}
 
-test("manual dismissal uses the latest close callback without replaying the event", async () => {
+test(
+  "manual dismissal uses the latest close callback without replaying the event",
+  manualDismissalUsesLatestCloseCallbackWithoutReplayingEvent,
+);
+
+/** Manual dismissal uses the latest close callback without replaying the event. */
+async function manualDismissalUsesLatestCloseCallbackWithoutReplayingEvent(): Promise<void> {
   const view = await render(application(1));
   const config = show.mock.calls[0][0];
   await render(config.render());
   close.mockClear();
-  await act(async () => jest.advanceTimersByTime(4_000));
+  await advanceReactTimers(4_000);
   const nextClose = jest.fn();
   const nextShow = jest.fn();
   jest.mocked(useToast).mockReturnValue({
@@ -114,7 +134,7 @@ test("manual dismissal uses the latest close callback without replaying the even
   expect(close).not.toHaveBeenCalled();
   expect(nextClose).not.toHaveBeenCalled();
   expect(nextShow).not.toHaveBeenCalled();
-  await act(async () => jest.advanceTimersByTime(60_000));
+  await advanceReactTimers(60_000);
   expect(nextClose).not.toHaveBeenCalled();
   await userEvent
     .setup()
@@ -126,14 +146,20 @@ test("manual dismissal uses the latest close callback without replaying the even
   expect(nextShow).toHaveBeenCalledTimes(1);
   await view.unmount();
   expect(nextClose).toHaveBeenCalledTimes(1);
-  await act(async () => jest.advanceTimersByTime(8_000));
+  await advanceReactTimers(8_000);
   expect(nextClose).toHaveBeenCalledTimes(1);
-});
+}
 
-test("new starts reuse one identifier; Stop and unmount close it", async () => {
+test(
+  "new starts reuse one identifier; Stop and unmount close it",
+  newStartsReuseOneIdentifierStopAndUnmountCloseIt,
+);
+
+/** New starts reuse one identifier; Stop and unmount close it. */
+async function newStartsReuseOneIdentifierStopAndUnmountCloseIt(): Promise<void> {
   const view = await render(application(1));
-  await act(async () => jest.advanceTimersByTime(4_000));
-  await view.rerender(application(1, false));
+  await advanceReactTimers(4_000);
+  await view.rerender(application(1, { status: "idle" }));
   expect(close).toHaveBeenCalled();
   await view.rerender(application(2));
   expect(show.mock.calls.map(([config]) => config.id)).toEqual([
@@ -141,21 +167,27 @@ test("new starts reuse one identifier; Stop and unmount close it", async () => {
     "simulation-notifications-disabled",
   ]);
   close.mockClear();
-  await act(async () => jest.advanceTimersByTime(4_000));
+  await advanceReactTimers(4_000);
   expect(close).not.toHaveBeenCalled();
   await view.unmount();
   expect(close).toHaveBeenCalledTimes(1);
   expect(remove).toHaveBeenCalledTimes(1);
-  await act(async () => jest.advanceTimersByTime(8_000));
+  await advanceReactTimers(8_000);
   expect(close).toHaveBeenCalledTimes(1);
-});
+}
 
-test("uncertain reconciliation preserves the warning until manual dismissal", async () => {
+test(
+  "uncertain reconciliation preserves the warning until manual dismissal",
+  uncertainReconciliationPreservesWarningUntilManualDismissal,
+);
+
+/** Uncertain reconciliation preserves the warning until manual dismissal. */
+async function uncertainReconciliationPreservesWarningUntilManualDismissal(): Promise<void> {
   const view = await render(application(1));
   close.mockClear();
-  await act(async () => jest.advanceTimersByTime(4_000));
+  await advanceReactTimers(4_000);
   await view.rerender(
-    application(1, true, {
+    application(1, {
       status: "error",
       code: "SIMULATION_UNAVAILABLE",
       mayBeActive: true,
@@ -163,20 +195,32 @@ test("uncertain reconciliation preserves the warning until manual dismissal", as
     }),
   );
   expect(close).not.toHaveBeenCalled();
-  await act(async () => jest.advanceTimersByTime(60_000));
+  await advanceReactTimers(60_000);
   expect(close).not.toHaveBeenCalled();
   await view.rerender(application(1));
   expect(show).toHaveBeenCalledTimes(1);
-});
+}
 
-test.each([true, false])(
-  "delivers a background event on return only while still running (%s)",
-  async (running) => {
-    AppState.currentState = "background";
-    const view = await render(application(1));
-    expect(show).not.toHaveBeenCalled();
-    if (!running) await view.rerender(application(1, false));
-    await act(async () => foreground("active"));
-    expect(show).toHaveBeenCalledTimes(running ? 1 : 0);
-  },
+test.each([{ running: true }, { running: false }])(
+  "delivers a background event on return only while still running ($running)",
+  deliversBackgroundWarningWhenSimulationIsStillRunning,
 );
+
+/** A stopped simulation must consume its pending warning before the app comes forward. */
+async function deliversBackgroundWarningWhenSimulationIsStillRunning({
+  running,
+}: {
+  readonly running: boolean;
+}): Promise<void> {
+  AppState.currentState = "background";
+  const view = await render(application(1));
+  expect(show).not.toHaveBeenCalled();
+  if (!running) await view.rerender(application(1, { status: "idle" }));
+  await act(returnToForeground);
+  expect(show).toHaveBeenCalledTimes(running ? 1 : 0);
+
+  /** Flush the native app-state event and the resulting warning update together. */
+  async function returnToForeground(): Promise<void> {
+    foreground("active");
+  }
+}

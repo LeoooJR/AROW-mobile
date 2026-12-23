@@ -41,6 +41,7 @@ const styles = StyleSheet.create({
   },
 });
 
+/** Show the location and heading relative to the map bearing. */
 export default function UserLocationMarker({
   bearing,
   location,

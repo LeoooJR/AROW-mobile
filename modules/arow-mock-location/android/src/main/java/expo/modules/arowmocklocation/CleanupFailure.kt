@@ -2,10 +2,11 @@ package expo.modules.arowmocklocation
 
 /** Identify a confirmed remedy without weakening the retained cleanup claim. */
 internal fun diagnoseCleanupFailure(
-  ownsProviders: Boolean,
+  ownedProviders: Set<String>,
   mockProviderSelected: () -> Boolean?,
 ): NativeErrorSnapshot {
-  val selected = if (ownsProviders) {
+  val providerOwnership = NativeProviderOwnership.fromProviders(ownedProviders)
+  val selected = if (providerOwnership == NativeProviderOwnership.RETAINED) {
     try {
       mockProviderSelected()
     } catch (exception: Exception) {
@@ -14,5 +15,5 @@ internal fun diagnoseCleanupFailure(
   } else null
   val code = if (selected == false) NativeErrorCode.MOCK_PROVIDER_NOT_SELECTED
     else NativeErrorCode.CLEANUP_FAILED
-  return NativeErrorSnapshot(code, ownsProviders)
+  return NativeErrorSnapshot(code, providerOwnership)
 }

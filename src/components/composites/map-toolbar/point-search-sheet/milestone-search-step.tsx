@@ -23,6 +23,7 @@ interface MilestoneSearchStepProps {
   readonly selectedSection?: RailwaySection;
 }
 
+/** Describe the recorded section range when it constrains milestone entry. */
 function availableRangeMessage(section: RailwaySection | undefined): string {
   if (section === undefined) {
     return "Sélectionnez une section pour connaître les repères disponibles.";
@@ -36,6 +37,7 @@ function availableRangeMessage(section: RailwaySection | undefined): string {
   return `Repères disponibles : ${range.minimumLabel} à ${range.maximumLabel}.`;
 }
 
+/** Keep kilometer and meter editing tied to the selected railway section. */
 export default function MilestoneSearchStep({
   kilometer,
   metric,
@@ -78,7 +80,7 @@ export default function MilestoneSearchStep({
           <View className="flex-row items-center gap-1">
             <KilometerStepButton
               disabled={!canStepBack}
-              onPress={() => onKilometerStep(-1)}
+              onPress={decreaseKilometer}
             />
             <TextField
               className="min-w-0 flex-1 px-1"
@@ -96,7 +98,7 @@ export default function MilestoneSearchStep({
             <KilometerStepButton
               increase
               disabled={!canStepForward}
-              onPress={() => onKilometerStep(1)}
+              onPress={increaseKilometer}
             />
           </View>
         </View>
@@ -140,4 +142,14 @@ export default function MilestoneSearchStep({
       />
     </View>
   );
+
+  /** Move one kilometre toward the start of the selected section. */
+  function decreaseKilometer(): void {
+    onKilometerStep(-1);
+  }
+
+  /** Move one kilometre toward the end of the selected section. */
+  function increaseKilometer(): void {
+    onKilometerStep(1);
+  }
 }

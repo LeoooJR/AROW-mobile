@@ -5,6 +5,7 @@ interface PointSearchSheetHeaderProps {
   readonly compact: boolean;
 }
 
+/** Keep the search title and dismissal affordance visible as steps change. */
 export default function PointSearchSheetHeader({
   compact,
 }: PointSearchSheetHeaderProps): ReactElement {

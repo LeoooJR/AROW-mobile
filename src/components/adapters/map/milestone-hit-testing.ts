@@ -14,6 +14,7 @@ interface MilestoneHit {
   readonly distanceSquared: number;
 }
 
+/** Keep one candidate per ID, including the selected milestone between display intervals. */
 export function eligibleMilestoneCandidates(
   features: readonly GeoJSON.Feature[],
   interval: MilestoneDisplayInterval,
@@ -22,41 +23,17 @@ export function eligibleMilestoneCandidates(
   const candidates = new Map<string, Milestone>();
   for (const feature of features) {
     const milestone = milestoneFromFeature(feature);
-    if (milestone === undefined) continue;
-    const isEligible =
-      milestone.positionMeters % interval === 0 ||
-      milestone.id.value === selectedId;
-    if (isEligible) candidates.set(milestone.id.value, milestone);
+    if (milestone !== undefined) {
+      const isEligible =
+        milestone.positionMeters % interval === 0 ||
+        milestone.id.value === selectedId;
+      if (isEligible) candidates.set(milestone.id.value, milestone);
+    }
   }
   return [...candidates.values()];
 }
 
-function hitWithinTarget(
-  candidate: ProjectedMilestone,
-  tap: PixelPoint,
-  zoom: number,
-  selectedId: string | undefined,
-): MilestoneHit | undefined {
-  if (!candidate.point.every(Number.isFinite)) return undefined;
-  const radius = milestoneHitRadius(
-    zoom,
-    candidate.milestone.id.value === selectedId,
-  );
-  const [x, y] = candidate.point;
-  const distanceSquared = (x - tap[0]) ** 2 + (y - tap[1]) ** 2;
-  if (radius === undefined || distanceSquared > radius ** 2) return undefined;
-  return { milestone: candidate.milestone, distanceSquared };
-}
-
-function isPreferredHit(
-  candidate: MilestoneHit,
-  current: MilestoneHit,
-): boolean {
-  if (candidate.distanceSquared !== current.distanceSquared)
-    return candidate.distanceSquared < current.distanceSquared;
-  return candidate.milestone.id.value < current.milestone.id.value;
-}
-
+/** Resolve overlapping targets consistently, independent of feature query order. */
 export function nearestMilestoneWithinTarget(
   candidates: readonly ProjectedMilestone[],
   tap: PixelPoint,
@@ -66,8 +43,40 @@ export function nearestMilestoneWithinTarget(
   let nearest: MilestoneHit | undefined;
   for (const candidate of candidates) {
     const hit = hitWithinTarget(candidate, tap, zoom, selectedId);
-    if (hit === undefined) continue;
-    if (nearest === undefined || isPreferredHit(hit, nearest)) nearest = hit;
+    if (
+      hit !== undefined &&
+      (nearest === undefined || isPreferredHit(hit, nearest))
+    ) {
+      nearest = hit;
+    }
   }
   return nearest?.milestone;
+}
+
+/** Reject invalid projections and taps outside the milestone’s visible target. */
+function hitWithinTarget(
+  candidate: ProjectedMilestone,
+  tap: PixelPoint,
+  zoom: number,
+  selectedId: string | undefined,
+): MilestoneHit | undefined {
+  if (!candidate.point.every(Number.isFinite)) return undefined;
+  const radius = milestoneHitRadius(zoom, {
+    selected: candidate.milestone.id.value === selectedId,
+  });
+  const [x, y] = candidate.point;
+  const distanceSquared = (x - tap[0]) ** 2 + (y - tap[1]) ** 2;
+  if (radius === undefined || distanceSquared > radius ** 2) return undefined;
+  return { milestone: candidate.milestone, distanceSquared };
+}
+
+/** Break equal-distance ties by stable railway feature identity. */
+function isPreferredHit(
+  candidate: MilestoneHit,
+  current: MilestoneHit,
+): boolean {
+  if (candidate.distanceSquared !== current.distanceSquared) {
+    return candidate.distanceSquared < current.distanceSquared;
+  }
+  return candidate.milestone.id.value < current.milestone.id.value;
 }

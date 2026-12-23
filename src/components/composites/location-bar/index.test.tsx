@@ -51,9 +51,15 @@ interface StateExpectation {
   readonly state: RealLocationState | MockedLocationState;
 }
 
-test.each([false, true])(
-  "mock-app revocation pairs guidance with the safe action (ownership %s)",
-  async (mayBeActive) => {
+test.each([{ mayBeActive: false }, { mayBeActive: true }])(
+  "mock-app revocation pairs guidance with the safe action (ownership $mayBeActive)",
+
+  /** Users must retain the recovery action that matches whether providers are still owned. */
+  async function guidesRecoveryForRuntimeOwnership({
+    mayBeActive,
+  }: {
+    readonly mayBeActive: boolean;
+  }): Promise<void> {
     const press = jest.fn();
     await render(
       <LocationBar
@@ -134,16 +140,28 @@ const stateExpectations: readonly StateExpectation[] = [
   },
 ];
 
-describe("LocationBar", () => {
-  beforeEach(() => {
+describe("LocationBar", registerLocationBarTests);
+
+/** Protect the location and simulation controls' accessibility and presentation across states. */
+function registerLocationBarTests(): void {
+  beforeEach(restoreDefaultLocationBarMetrics);
+
+  /** Start each layout case with the same theme, viewport width, and bottom inset. */
+  function restoreDefaultLocationBarMetrics(): void {
     mockColorScheme = "light";
     mockSafeAreaBottom = 0;
     mockWindowWidth = 412;
-  });
+  }
 
   test.each(stateExpectations)(
     "renders the $state.status presentation",
-    async ({ detail, label, state }) => {
+
+    /** Keep the label and supporting detail aligned with foreground location state. */
+    async function matchesLocationStatePresentation({
+      detail,
+      label,
+      state,
+    }: StateExpectation): Promise<void> {
       await render(<LocationBar state={state} />);
 
       expect(screen.getByLabelText(label)).toBeOnTheScreen();
@@ -153,7 +171,13 @@ describe("LocationBar", () => {
     },
   );
 
-  test("formats a connected real position and rounds its accuracy", async () => {
+  test(
+    "formats a connected real position and rounds its accuracy",
+    formatsConnectedRealPositionAndRoundsItsAccuracy,
+  );
+
+  /** Formats a connected real position and rounds its accuracy. */
+  async function formatsConnectedRealPositionAndRoundsItsAccuracy(): Promise<void> {
     await render(
       <LocationBar
         state={{
@@ -173,9 +197,15 @@ describe("LocationBar", () => {
     expect(
       screen.getByText("48.85660 S · 2.35220 O · précision 5 m"),
     ).toBeOnTheScreen();
-  });
+  }
 
-  test("formats mocked coordinates and unavailable accuracy", async () => {
+  test(
+    "formats mocked coordinates and unavailable accuracy",
+    formatsMockedCoordinatesAndUnavailableAccuracy,
+  );
+
+  /** Formats mocked coordinates and unavailable accuracy. */
+  async function formatsMockedCoordinatesAndUnavailableAccuracy(): Promise<void> {
     await render(
       <LocationBar
         state={{
@@ -195,9 +225,15 @@ describe("LocationBar", () => {
     expect(
       screen.getByText("0.00000 N · 1.25000 E · précision indisponible"),
     ).toBeOnTheScreen();
-  });
+  }
 
-  test("clamps a negative reported accuracy to zero", async () => {
+  test(
+    "clamps a negative reported accuracy to zero",
+    clampsNegativeReportedAccuracyToZero,
+  );
+
+  /** Clamps a negative reported accuracy to zero. */
+  async function clampsNegativeReportedAccuracyToZero(): Promise<void> {
     await render(
       <LocationBar
         state={{
@@ -215,9 +251,12 @@ describe("LocationBar", () => {
     expect(
       screen.getByText("1.00000 N · 2.00000 E · précision 0 m"),
     ).toBeOnTheScreen();
-  });
+  }
 
-  test("invokes an available row action", async () => {
+  test("invokes an available row action", invokesAvailableRowAction);
+
+  /** Invokes an available row action. */
+  async function invokesAvailableRowAction(): Promise<void> {
     const onAction = jest.fn();
     await render(
       <LocationBar
@@ -233,12 +272,17 @@ describe("LocationBar", () => {
     );
 
     expect(onAction).toHaveBeenCalledTimes(1);
-  });
+  }
 
   test.each([
     ["connected", "réelle"],
     ["mocked", "simulée"],
-  ] as const)("centers a %s position", async (status, locationKind) => {
+  ] as const)("centers a %s position", recentersDisplayedLocation);
+
+  /** Real and simulated locations must share the same camera action. */ async function recentersDisplayedLocation(
+    status: "connected" | "mocked",
+    locationKind: "réelle" | "simulée",
+  ): Promise<void> {
     const onCenter = jest.fn();
     await render(
       <LocationBar
@@ -262,9 +306,15 @@ describe("LocationBar", () => {
     );
 
     expect(onCenter).toHaveBeenCalledTimes(1);
-  });
+  }
 
-  test("uses a compact center button on narrow screens", async () => {
+  test(
+    "uses a compact center button on narrow screens",
+    usesCompactCenterButtonOnNarrowScreens,
+  );
+
+  /** Uses a compact center button on narrow screens. */
+  async function usesCompactCenterButtonOnNarrowScreens(): Promise<void> {
     mockColorScheme = "dark";
     mockWindowWidth = 380;
 
@@ -285,9 +335,15 @@ describe("LocationBar", () => {
 
     expect(screen.getByTestId("center-location")).toBeOnTheScreen();
     expect(screen.queryByText("Centrer")).toBeNull();
-  });
+  }
 
-  test("respects a larger bottom safe-area inset", async () => {
+  test(
+    "respects a larger bottom safe-area inset",
+    respectsLargerBottomSafeAreaInset,
+  );
+
+  /** Respects a larger bottom safe-area inset. */
+  async function respectsLargerBottomSafeAreaInset(): Promise<void> {
     mockSafeAreaBottom = 24;
 
     await render(<LocationBar state={{ status: "checking" }} />);
@@ -296,9 +352,15 @@ describe("LocationBar", () => {
       screen.getByLabelText("Position réelle, vérification en cours").parent
         ?.parent,
     ).toHaveStyle({ paddingBottom: 24 });
-  });
+  }
 
-  test("starts from the accessible idle action", async () => {
+  test(
+    "starts from the accessible idle action",
+    startsFromAccessibleIdleAction,
+  );
+
+  /** Starts from the accessible idle action. */
+  async function startsFromAccessibleIdleAction(): Promise<void> {
     const onSimulationPress = jest.fn();
     await render(
       <LocationBar
@@ -334,9 +396,12 @@ describe("LocationBar", () => {
     expect(onSimulationPress).toHaveBeenCalledTimes(1);
     expect(action).toHaveProp("aria-pressed", false);
     expect(action).not.toBeBusy();
-  });
+  }
 
-  test("uses the dark primary-action palette", async () => {
+  test("uses the dark primary-action palette", usesDarkPrimaryActionPalette);
+
+  /** Uses the dark primary-action palette. */
+  async function usesDarkPrimaryActionPalette(): Promise<void> {
     mockColorScheme = "dark";
     await render(
       <LocationBar
@@ -353,9 +418,15 @@ describe("LocationBar", () => {
       "className",
       expect.stringContaining("active:bg-text-primary"),
     );
-  });
+  }
 
-  test("defines inverted pressed feedback for both themes", () => {
+  test(
+    "defines inverted pressed feedback for both themes",
+    definesInvertedPressedFeedbackForBothThemes,
+  );
+
+  /** Defines inverted pressed feedback for both themes. */
+  function definesInvertedPressedFeedbackForBothThemes(): void {
     expect(simulationActionPalette("light")).toMatchObject({
       foreground: "#0A0A0A",
       pressedForeground: "#FFFFFF",
@@ -364,9 +435,15 @@ describe("LocationBar", () => {
       foreground: "#FAF9F6",
       pressedForeground: "#10100F",
     });
-  });
+  }
 
-  test("keeps the simulation action inside the safe-area-aware bar", async () => {
+  test(
+    "keeps the simulation action inside the safe-area-aware bar",
+    keepsSimulationActionInsideSafeAreaAwareBar,
+  );
+
+  /** Keeps the simulation action inside the safe-area-aware bar. */
+  async function keepsSimulationActionInsideSafeAreaAwareBar(): Promise<void> {
     mockSafeAreaBottom = 24;
     await render(
       <LocationBar
@@ -380,9 +457,12 @@ describe("LocationBar", () => {
     expect(screen.getByTestId("simulation-primary-action").parent).toHaveStyle({
       paddingBottom: 24,
     });
-  });
+  }
 
-  test("shows busy, running, and stop states", async () => {
+  test("shows busy, running, and stop states", showsBusyRunningAndStopStates);
+
+  /** Shows busy, running, and stop states. */
+  async function showsBusyRunningAndStopStates(): Promise<void> {
     const onSimulationPress = jest.fn();
     const props = {
       onSimulationPress,
@@ -432,5 +512,5 @@ describe("LocationBar", () => {
     expect(stop).toHaveProp("aria-pressed", true);
     await fireEvent.press(stop);
     expect(onSimulationPress).toHaveBeenCalledTimes(1);
-  });
-});
+  }
+}

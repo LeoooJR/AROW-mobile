@@ -17,6 +17,11 @@ test.each([
   [NaN, undefined],
   [Infinity, undefined],
   [-Infinity, undefined],
-])("selects interval %s → %s", (zoom, interval) => {
+])("selects interval %s → %s", matchesMilestoneIntervalToZoom);
+
+/** The renderer and reference query must agree at the boundaries between zoom bands. */ function matchesMilestoneIntervalToZoom(
+  zoom: number,
+  interval: number | undefined,
+): void {
   expect(milestoneDisplayInterval(zoom)).toBe(interval);
-});
+}

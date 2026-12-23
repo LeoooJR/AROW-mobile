@@ -8,6 +8,7 @@ export type {
   MapProps,
 } from "@/components/adapters/map/map-props";
 
+/** Preserve the map route's browser layout without loading the native renderer. */
 export default function Map(_props: MapProps): ReactElement {
   return (
     <View

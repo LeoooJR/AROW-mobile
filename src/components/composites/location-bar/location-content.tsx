@@ -7,6 +7,7 @@ interface LocationContentProps {
   readonly presentation: LocationPresentation;
 }
 
+/** Present the selected location status alongside its current coordinates. */
 export default function LocationContent({
   presentation,
 }: LocationContentProps): ReactElement {

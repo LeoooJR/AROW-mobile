@@ -3,6 +3,13 @@
 import React from "react";
 import { Pressable, View } from "react-native";
 
+const CHECKED_THUMB_OFFSET = 20;
+const UNCHECKED_THUMB_OFFSET = 3;
+
+export interface SwitchValueChange {
+  readonly checked: boolean;
+}
+
 export interface SwitchProps extends Omit<
   React.ComponentPropsWithoutRef<typeof Pressable>,
   "aria-checked" | "children" | "onPress" | "role"
@@ -10,13 +17,16 @@ export interface SwitchProps extends Omit<
   readonly accessibilityLabel: string;
   readonly checked: boolean;
   readonly className?: string;
-  readonly onValueChange: (checked: boolean) => void;
+  readonly onValueChange: (change: SwitchValueChange) => void;
 }
 
 const Switch = React.forwardRef<
   React.ComponentRef<typeof Pressable>,
   SwitchProps
->(function Switch(
+>(renderSwitch);
+
+/** Ask the parent to change the value while the rendered switch remains controlled. */
+function renderSwitch(
   {
     accessibilityLabel,
     checked,
@@ -24,10 +34,11 @@ const Switch = React.forwardRef<
     disabled = false,
     onValueChange,
     ...props
-  },
-  ref,
-) {
+  }: SwitchProps,
+  ref: React.ForwardedRef<React.ComponentRef<typeof Pressable>>,
+): React.ReactElement {
   const isDisabled = disabled === true;
+  const thumbOffset = checked ? CHECKED_THUMB_OFFSET : UNCHECKED_THUMB_OFFSET;
 
   return (
     <Pressable
@@ -36,9 +47,7 @@ const Switch = React.forwardRef<
       aria-label={accessibilityLabel}
       className={`will-change-pressable size-12 items-center justify-center rounded-lg bg-transparent active:bg-surface-muted ${className ?? ""}`}
       disabled={isDisabled}
-      onPress={() => {
-        onValueChange(!checked);
-      }}
+      onPress={requestInverseValue}
       ref={ref}
       role="switch"
       {...props}
@@ -48,12 +57,17 @@ const Switch = React.forwardRef<
       >
         <View
           className="size-5 rounded-full border border-text-primary bg-canvas"
-          style={{ transform: [{ translateX: checked ? 20 : 3 }] }}
+          style={{ transform: [{ translateX: thumbOffset }] }}
         />
       </View>
     </Pressable>
   );
-});
+
+  /** Derive the requested value from the last state supplied by the parent. */
+  function requestInverseValue(): void {
+    onValueChange({ checked: !checked });
+  }
+}
 
 Switch.displayName = "Switch";
 

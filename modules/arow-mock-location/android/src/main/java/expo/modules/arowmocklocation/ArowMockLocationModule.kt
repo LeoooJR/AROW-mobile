@@ -11,10 +11,16 @@ import androidx.lifecycle.LifecycleOwner
 import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import expo.modules.kotlin.modules.ModuleDefinitionData
 import kotlinx.coroutines.withTimeout
 
 class ArowMockLocationModule : Module() {
-  override fun definition() = ModuleDefinition {
+  private companion object {
+    const val FOREGROUND_START_TIMEOUT_MS = 10_000L
+  }
+
+  /** Expose the local mock-location operations and track whether in-app feedback is reachable. */
+  override fun definition(): ModuleDefinitionData = ModuleDefinition {
     Name("ArowMockLocation")
 
     OnCreate {
@@ -59,7 +65,7 @@ class ArowMockLocationModule : Module() {
       if (readiness is NativeReadiness.Failed) {
         return@Coroutine MockLocationEngine.rejection(readiness.code).toBridge()
       }
-      val completion = MockLocationEngine.beginStart(latitude, longitude)
+      val completion = MockLocationEngine.beginStart(MockCoordinates(latitude, longitude))
       val intent = Intent(context, MockLocationService::class.java).apply {
         action = MockLocationService.ACTION_START
       }
@@ -69,7 +75,7 @@ class ArowMockLocationModule : Module() {
         } else {
           context.startService(intent)
         }
-        withTimeout(10_000) { completion.await() }.toBridge()
+        withTimeout(FOREGROUND_START_TIMEOUT_MS) { completion.await() }.toBridge()
       } catch (exception: Exception) {
         val failure = MockLocationEngine.fail(context, NativeErrorCode.START_FAILED)
         context.stopService(intent)
@@ -86,6 +92,7 @@ class ArowMockLocationModule : Module() {
     }
   }
 
+  /** Use the application context so a command can outlive a specific activity. */
   private fun requireContext(): Context =
     appContext.reactContext?.applicationContext
       ?: throw IllegalStateException("Android application context is unavailable")

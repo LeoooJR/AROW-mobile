@@ -1,4 +1,5 @@
-import { useState } from "react";
+import type { ReactElement } from "react";
+import { useControlFocus } from "@/hooks/ui/use-control-focus";
 import { Text, useColorScheme, View } from "react-native";
 import MilestoneChevronIcon from "@/components/primitives/icons/milestone-chevron-icon";
 import Button from "@/components/primitives/button";
@@ -12,6 +13,7 @@ export interface MilestoneNavigationProps {
   readonly onNext?: () => void;
 }
 
+/** Communicate when an adjacent recorded milestone is unavailable without losing the navigation affordance. */
 function NavigationButton({
   next,
   label,
@@ -22,8 +24,8 @@ function NavigationButton({
   readonly label?: string;
   readonly disabled: boolean;
   readonly onPress?: () => void;
-}) {
-  const [focused, setFocused] = useState(false);
+}): ReactElement {
+  const { focused, onFocus, onBlur } = useControlFocus();
   const color = useColorScheme() === "dark" ? "#FFFFFF" : "#0A0A0A";
   const direction = next ? "suivant" : "précédent";
   const icon = <MilestoneChevronIcon next={next} color={color} />;
@@ -35,8 +37,8 @@ function NavigationButton({
       disabled={disabled}
       style={disabled ? { opacity: 0.58 } : undefined}
       className={`min-h-[48px] min-w-0 flex-1 flex-row gap-[6px] rounded-[8px] border bg-surface px-[10px] py-[8px] active:border-text-primary active:bg-surface-muted dark:bg-[#151515] dark:active:border-white dark:active:bg-[#292929] ${focused ? "border-primary" : "border-border-subtle dark:border-[#4D4D4D]"}`}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
+      onFocus={onFocus}
+      onBlur={onBlur}
       onPress={onPress}
       testID={next ? "next-milestone" : "previous-milestone"}
     >
@@ -49,13 +51,14 @@ function NavigationButton({
   );
 }
 
+/** Keep navigation and the current position in the section visible on the milestone card. */
 export default function MilestoneNavigation({
   neighbours,
   loading = false,
   retryable = false,
   onPrevious,
   onNext,
-}: MilestoneNavigationProps) {
+}: MilestoneNavigationProps): ReactElement {
   return (
     <View
       className="mt-[12px] flex-row items-center gap-[8px] border-t border-border-subtle pt-[12px] dark:border-[#4D4D4D]"

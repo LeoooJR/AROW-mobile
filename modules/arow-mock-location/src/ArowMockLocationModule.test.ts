@@ -16,9 +16,15 @@ jest.mock("expo", () => ({
 
 const bridge = jest.mocked(requireNativeModule).mock.results[0].value;
 
-test.each([true, false])(
-  "decodes notification visibility %s",
-  async (visible) => {
+test.each([{ visible: true }, { visible: false }])(
+  "decodes notification visibility $visible",
+
+  /** Allow the native bridge to report both observable notification states. */
+  async function decodesVisibilityReport({
+    visible,
+  }: {
+    readonly visible: boolean;
+  }): Promise<void> {
     bridge.canShowSimulationNotification.mockResolvedValue(visible);
     await expect(executor.canShowSimulationNotification()).resolves.toBe(
       visible,
@@ -28,7 +34,9 @@ test.each([true, false])(
 
 test.each([undefined, null, 1, "true", {}])(
   "rejects invalid notification visibility %j",
-  async (value) => {
+
+  /** Keep malformed native visibility results from reaching the simulation caller. */
+  async function rejectsInvalidVisibilityReport(value: unknown): Promise<void> {
     bridge.canShowSimulationNotification.mockResolvedValue(value);
     await expect(
       executor.canShowSimulationNotification(),
@@ -36,7 +44,13 @@ test.each([undefined, null, 1, "true", {}])(
   },
 );
 
-test("decodes each native operation before exposing it to callers", async () => {
+test(
+  "decodes each native operation before exposing it to callers",
+  decodesEachNativeOperationBeforeExposingItToCallers,
+);
+
+/** Decodes each native operation before exposing it to callers. */
+async function decodesEachNativeOperationBeforeExposingItToCallers(): Promise<void> {
   bridge.checkReadiness.mockResolvedValue({ ready: true });
   bridge.getSnapshot.mockResolvedValue({
     status: "starting",
@@ -62,9 +76,15 @@ test("decodes each native operation before exposing it to callers", async () => 
   });
   expect(bridge.start).toHaveBeenCalledWith(1, 2);
   await expect(executor.stop()).resolves.toEqual({ status: "stopped" });
-});
+}
 
-test("rejects malformed bridge responses instead of acknowledging success", async () => {
+test(
+  "rejects malformed bridge responses instead of acknowledging success",
+  rejectsMalformedBridgeResponsesInsteadOfAcknowledgingSuccess,
+);
+
+/** Rejects malformed bridge responses instead of acknowledging success. */
+async function rejectsMalformedBridgeResponsesInsteadOfAcknowledgingSuccess(): Promise<void> {
   bridge.checkReadiness.mockResolvedValue({ ready: false });
   bridge.getSnapshot.mockResolvedValue({ status: "running" });
   bridge.start.mockResolvedValue({ status: "running", latitude: 0 });
@@ -83,4 +103,4 @@ test("rejects malformed bridge responses instead of acknowledging success", asyn
     NativeContractError,
   );
   await expect(executor.stop()).rejects.toBeInstanceOf(NativeContractError);
-});
+}

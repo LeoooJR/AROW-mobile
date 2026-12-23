@@ -4,23 +4,24 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type {
   MapLayerVisibility,
-  ToggleableMapLayer,
+  MapLayerVisibilityChange,
 } from "@/components/adapters/map/layer-visibility";
 import NativeBottomSheet from "@/components/adapters/native-bottom-sheet";
 import MapLayerRow from "@/components/composites/map-toolbar/map-layer-row";
 import { MAP_TOOLBAR_PALETTES } from "@/components/composites/map-toolbar/map-toolbar-theme";
+import type { SwitchValueChange } from "@/components/primitives/switch";
 import { resolveColorTheme } from "@/utils/color-theme";
+
+const MIN_SHEET_BOTTOM_INSET = 20;
 
 interface MapLayersSheetProps {
   readonly isOpen: boolean;
   readonly onDismiss: () => void;
-  readonly onVisibilityChange: (
-    layer: ToggleableMapLayer,
-    visible: boolean,
-  ) => void;
+  readonly onVisibilityChange: (change: MapLayerVisibilityChange) => void;
   readonly visibility: MapLayerVisibility;
 }
 
+/** Let users change railway layer visibility from the map toolbar. */
 export default function MapLayersSheet({
   isOpen,
   onDismiss,
@@ -42,7 +43,9 @@ export default function MapLayersSheet({
         aria-modal
         className="rounded-t-[14px] bg-canvas px-4 pt-2.5"
         role="dialog"
-        style={{ paddingBottom: Math.max(20, insets.bottom) }}
+        style={{
+          paddingBottom: Math.max(MIN_SHEET_BOTTOM_INSET, insets.bottom),
+        }}
         testID="map-layers-sheet"
       >
         <View className="mb-2 h-1 w-9 self-center rounded-full bg-border-subtle" />
@@ -53,21 +56,31 @@ export default function MapLayersSheet({
           accessibilityNoun="les voies ferrées"
           checked={visibility.railway}
           label="Voies ferrées"
-          onValueChange={(visible) => {
-            onVisibilityChange("railway", visible);
-          }}
+          onValueChange={changeRailwayVisibility}
           testID="railways-layer-switch"
         />
         <MapLayerRow
           accessibilityNoun="les points kilométriques"
           checked={visibility.milestone}
           label="Points kilométriques"
-          onValueChange={(visible) => {
-            onVisibilityChange("milestone", visible);
-          }}
+          onValueChange={changeMilestoneVisibility}
           testID="milestones-layer-switch"
         />
       </View>
     </NativeBottomSheet>
   );
+
+  /** Route the track switch to the railway layer without changing milestone visibility. */
+  function changeRailwayVisibility({
+    checked: visible,
+  }: SwitchValueChange): void {
+    onVisibilityChange({ layer: "railway", visible });
+  }
+
+  /** Route the milestone switch to the point layer without changing track visibility. */
+  function changeMilestoneVisibility({
+    checked: visible,
+  }: SwitchValueChange): void {
+    onVisibilityChange({ layer: "milestone", visible });
+  }
 }

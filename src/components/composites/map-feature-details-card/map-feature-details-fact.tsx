@@ -6,6 +6,7 @@ interface MapFeatureDetailsFactProps {
   readonly value: string;
 }
 
+/** Pair each railway reference value with its field label. */
 export default function MapFeatureDetailsFact({
   label,
   value,

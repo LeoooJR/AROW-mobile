@@ -5,6 +5,8 @@ import Button from "@/components/primitives/button";
 import type { Milestone } from "@arow/contract/domain/milestone";
 import type { MilestoneResolution } from "@/features/railway-reference/search/contracts";
 
+const MIN_FOOTER_BOTTOM_INSET = 14;
+
 interface PointSearchFooterProps {
   readonly bottomInset: number;
   readonly compact: boolean;
@@ -13,6 +15,7 @@ interface PointSearchFooterProps {
   readonly resolution: MilestoneResolution;
 }
 
+/** Enable a search result for simulation only after it has resolved to a recorded milestone. */
 export default function PointSearchFooter({
   bottomInset,
   compact,
@@ -29,15 +32,13 @@ export default function PointSearchFooter({
   return (
     <View
       className={`border-t border-border-subtle bg-canvas pt-2.5 ${compact ? "px-3" : "px-4"}`}
-      style={{ paddingBottom: Math.max(14, bottomInset) }}
+      style={{ paddingBottom: Math.max(MIN_FOOTER_BOTTOM_INSET, bottomInset) }}
     >
       <Button
         aria-disabled={!ready}
         className={ready ? undefined : "bg-surface-muted"}
         disabled={!ready}
-        onPress={() => {
-          if (milestone !== undefined) onMilestoneSelect(milestone);
-        }}
+        onPress={selectResolvedPoint}
         role="button"
         size="form"
         testID="use-selected-point"
@@ -51,4 +52,9 @@ export default function PointSearchFooter({
       </Button>
     </View>
   );
+
+  /** Hand off a point only while the current resolution remains eligible. */
+  function selectResolvedPoint(): void {
+    if (milestone !== undefined) onMilestoneSelect(milestone);
+  }
 }

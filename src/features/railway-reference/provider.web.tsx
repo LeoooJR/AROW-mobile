@@ -10,16 +10,32 @@ import type { RailwayReferenceProviderProps } from "@/features/railway-reference
 const EMPTY_POINTS: readonly Milestone[] = [];
 
 const UNAVAILABLE_REFERENCE: RailwayReferenceModel = {
-  findVisibleMilestones: async () => EMPTY_POINTS,
-  findMilestoneNeighbours: async () => undefined,
-  findRailwayMilestoneBounds: async () => ({}),
+  /** Keep the web map fallback free of milestone markers without requesting SQLite. */
+  async findVisibleMilestones(): Promise<readonly Milestone[]> {
+    return EMPTY_POINTS;
+  },
+  /** No adjacent recorded milestone can be resolved without a native reference database. */
+  async findMilestoneNeighbours(): Promise<undefined> {
+    return undefined;
+  },
+  /** Keep both section boundaries absent when the native reference database is unavailable. */
+  async findRailwayMilestoneBounds(): ReturnType<
+    RailwayReferenceModel["findRailwayMilestoneBounds"]
+  > {
+    return {};
+  },
   milestoneSearch: {
-    findMilestone: async () => undefined,
-    loadRailways: () => undefined,
+    /** Keep searches unresolved on the browser while its reference capability is unavailable. */
+    async findMilestone(): Promise<undefined> {
+      return undefined;
+    },
+    /** The browser provider has no native catalogue to start loading. */
+    loadRailways(): void {},
     state: { status: "unavailable" },
   },
 };
 
+/** Supply railway reference capabilities independently of the route that consumes them. */
 export default function RailwayReferenceProvider({
   children,
 }: RailwayReferenceProviderProps): ReactElement {

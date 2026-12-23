@@ -17,6 +17,7 @@ export const SIMULATION_ACTION_PALETTES = {
   },
 } as const satisfies Record<"dark" | "light", SimulationActionPalette>;
 
+/** Keep the simulation action readable in each supported color mode. */
 export function simulationActionPalette(
   colorScheme: ColorSchemeName,
 ): SimulationActionPalette {

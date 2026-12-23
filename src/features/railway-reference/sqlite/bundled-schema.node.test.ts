@@ -1,7 +1,7 @@
 /** @jest-environment node */
 
 import path from "node:path";
-import { DatabaseSync } from "node:sqlite";
+import { DatabaseSync, type SQLOutputValue } from "node:sqlite";
 import { MILESTONE_DISPLAY_CLASSES } from "@arow/contract/reference/milestone-visibility-class";
 import { validatePointDisplayMetadata } from "@arow/contract/node/snapshot/point-display-metadata";
 
@@ -24,26 +24,38 @@ const databasePath = path.join(
   "../../../statics/railway_reference.sqlite",
 );
 
+/** Read SQLite's column metadata for comparison with the installed contract. */
 function tableInfo(
   database: DatabaseSync,
   table: RailwayReferenceTableDescriptor,
-) {
+): readonly Record<string, SQLOutputValue>[] {
   return database.prepare(`PRAGMA table_info(${table.name})`).all();
 }
 
+/** Locate the contracted table's strictness and storage flags in SQLite. */
 function tableMetadata(
   database: DatabaseSync,
   table: RailwayReferenceTableDescriptor,
-) {
-  return database
-    .prepare("PRAGMA table_list")
-    .all()
-    .find((row) => row.name === table.name);
+): Record<string, SQLOutputValue> | undefined {
+  const tables = database.prepare("PRAGMA table_list").all();
+  return tables.find(matchesTable);
+
+  /** Ignore metadata for the database's other tables. */
+  function matchesTable(row: Record<string, SQLOutputValue>): boolean {
+    return row.name === table.name;
+  }
 }
 
-describe("railway reference schema synchronization", () => {
+describe(
+  "railway reference schema synchronization",
+  registerRailwayReferenceSchemaSynchronizationTests,
+);
+
+/** Compare the bundled SQLite metadata with the contract used by Mobile. */
+function registerRailwayReferenceSchemaSynchronizationTests(): void {
   let database: DatabaseSync | undefined;
 
+  /** Require the suite to open the pinned database before schema assertions. */
   function getDatabase(): DatabaseSync {
     if (database === undefined) {
       throw new Error("Railway reference database was not initialized");
@@ -51,15 +63,27 @@ describe("railway reference schema synchronization", () => {
     return database;
   }
 
-  beforeAll(() => {
+  beforeAll(openReadOnlyBundledSnapshot);
+
+  /** Verify the existing SQLite schema without modifying the packaged railway data. */
+  function openReadOnlyBundledSnapshot(): void {
     database = new DatabaseSync(databasePath, { readOnly: true });
-  });
+  }
 
-  afterAll(() => {
+  afterAll(closeBundledSnapshot);
+
+  /** Release the read-only SQLite handle once the schema cases finish. */
+  function closeBundledSnapshot(): void {
     database?.close();
-  });
+  }
 
-  test("stored bounds match independent numeric extrema for every section", () => {
+  test(
+    "stored bounds match independent numeric extrema for every section",
+    storedBoundsMatchIndependentNumericExtremaForEverySection,
+  );
+
+  /** Stored bounds match independent numeric extrema for every section. */
+  function storedBoundsMatchIndependentNumericExtremaForEverySection(): void {
     const database = getDatabase();
     const lookup = database.prepare(FIND_RAILWAY_MILESTONE_BOUNDS_QUERY);
     const reference = database.prepare(`SELECT * FROM kilometric_points
@@ -106,11 +130,12 @@ describe("railway reference schema synchronization", () => {
       false,
     );
     expect(LOAD_SEARCHABLE_RAILWAYS_QUERY).not.toMatch(/MIN\(|MAX\(|GROUP BY/);
-  });
+  }
 
   test.each([RAILWAY_SECTIONS_TABLE, KILOMETRIC_POINTS_TABLE])(
     "$name descriptor matches bundled SQLite metadata",
-    (table) => {
+    /** Check stored column definitions and key positions against the installed descriptor. */
+    function matchesBundledTable(table: RailwayReferenceTableDescriptor): void {
       const activeDatabase = getDatabase();
       const columns = tableInfo(activeDatabase, table);
       expect(
@@ -143,7 +168,13 @@ describe("railway reference schema synchronization", () => {
     },
   );
 
-  test("milestone foreign key matches the bundled database", () => {
+  test(
+    "milestone foreign key matches the bundled database",
+    milestoneForeignKeyMatchesBundledDatabase,
+  );
+
+  /** Milestone foreign key matches the bundled database. */
+  function milestoneForeignKeyMatchesBundledDatabase(): void {
     const rows = getDatabase()
       .prepare(`PRAGMA foreign_key_list(${KILOMETRIC_POINTS_TABLE.name})`)
       .all()
@@ -155,9 +186,15 @@ describe("railway reference schema synchronization", () => {
     expect(new Set(rows.map((row) => row.table))).toEqual(
       new Set([foreignKey?.referencedTableName]),
     );
-  });
+  }
 
-  test("stored classes and the narrow index match the pinned dataset", () => {
+  test(
+    "stored classes and the narrow index match the pinned dataset",
+    storedClassesAndNarrowIndexMatchPinnedDataset,
+  );
+
+  /** Stored classes and the narrow index match the pinned dataset. */
+  function storedClassesAndNarrowIndexMatchPinnedDataset(): void {
     const database = getDatabase();
     expect(() => validatePointDisplayMetadata(database)).not.toThrow();
     expect(database.prepare("PRAGMA user_version").get()).toEqual({
@@ -197,9 +234,15 @@ describe("railway reference schema synchronization", () => {
           .some((row) => row.opcode === "Remainder"),
       ).toBe(false);
     }
-  });
+  }
 
-  test("bundled database passes integrity and foreign-key checks", () => {
+  test(
+    "bundled database passes integrity and foreign-key checks",
+    bundledDatabasePassesIntegrityAndForeignKeyChecks,
+  );
+
+  /** Bundled database passes integrity and foreign-key checks. */
+  function bundledDatabasePassesIntegrityAndForeignKeyChecks(): void {
     const activeDatabase = getDatabase();
     expect(activeDatabase.prepare("PRAGMA integrity_check").get()).toEqual({
       integrity_check: "ok",
@@ -207,9 +250,15 @@ describe("railway reference schema synchronization", () => {
     expect(
       activeDatabase.prepare("PRAGMA foreign_key_check").get(),
     ).toBeUndefined();
-  });
+  }
 
-  test("exact milestone lookup uses the composite primary key", () => {
+  test(
+    "exact milestone lookup uses the composite primary key",
+    exactMilestoneLookupUsesCompositePrimaryKey,
+  );
+
+  /** Exact milestone lookup uses the composite primary key. */
+  function exactMilestoneLookupUsesCompositePrimaryKey(): void {
     const plan = getDatabase()
       .prepare(`EXPLAIN QUERY PLAN ${FIND_MILESTONE_QUERY}`)
       .all("893000", 1, 509_000);
@@ -230,9 +279,15 @@ describe("railway reference schema synchronization", () => {
         }),
       ]),
     );
-  });
+  }
 
-  test("the full searchable catalogue includes fallback ranks under their known line name", () => {
+  test(
+    "the full searchable catalogue includes fallback ranks under their known line name",
+    theFullSearchableCatalogueIncludesFallbackRanksUnderTheirKnownLineName,
+  );
+
+  /** The full searchable catalogue includes fallback ranks under their known line name. */
+  function theFullSearchableCatalogueIncludesFallbackRanksUnderTheirKnownLineName(): void {
     const railways = searchableSectionRowsToRailways(
       getDatabase().prepare(LOAD_SEARCHABLE_RAILWAYS_QUERY).all(),
     );
@@ -242,9 +297,15 @@ describe("railway reference schema synchronization", () => {
       railway?.sections.find((section) => section.sectionRank === 2)?.geometry
         .status,
     ).toBe("absent");
-  });
+  }
 
-  test("retains precise endpoints and the first source coordinates in the expanded asset", () => {
+  test(
+    "retains precise endpoints and the first source coordinates in the expanded asset",
+    retainsPreciseEndpointsAndFirstSourceCoordinatesInExpandedAsset,
+  );
+
+  /** Retains precise endpoints and the first source coordinates in the expanded asset. */
+  function retainsPreciseEndpointsAndFirstSourceCoordinatesInExpandedAsset(): void {
     const database = getDatabase();
     const lookup = database.prepare(FIND_MILESTONE_QUERY);
     expect(lookup.get("340311", 1, 136_772)).toMatchObject({
@@ -267,5 +328,5 @@ describe("railway reference schema synchronization", () => {
         )
         .get(),
     ).toEqual({ count: 124, minimum: 499752, maximum: 511600 });
-  });
-});
+  }
+}

@@ -12,6 +12,7 @@ interface PointSearchButtonProps {
   readonly onPress: () => void;
 }
 
+/** Offer railway point search through a consistent control in compact and regular layouts. */
 export default function PointSearchButton({
   buttonStyle,
   compact,

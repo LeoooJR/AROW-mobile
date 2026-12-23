@@ -12,6 +12,9 @@ import android.os.SystemClock
 import kotlinx.coroutines.CompletableDeferred
 
 internal object MockLocationEngine {
+  private const val OWNERSHIP_PREFERENCES = "arow_mock_location"
+  private const val OWNED_PROVIDERS_KEY = "owned_providers"
+  private const val INJECTED_ACCURACY_METRES = 3f
   private val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
   private var ownership: MockProviderOwnership? = null
   private val ownedProviders: Set<String>
@@ -19,18 +22,20 @@ internal object MockLocationEngine {
   private var pendingStart: CompletableDeferred<NativeStartResult>? = null
   private var state: NativeSnapshot = NativeStoppedSnapshot
 
+  /** Give the service the applied state without initiating ownership recovery. */
   @Synchronized
   fun snapshot(): NativeSnapshot = state
 
+  /** Recover durable provider claims before accepting a new operation after process death. */
   @Synchronized
   fun restore(context: Context): NativeSnapshot {
     if (ownership != null) return state
     try {
-      val preferences = context.getSharedPreferences("arow_mock_location", Context.MODE_PRIVATE)
-      val recovered = preferences.getStringSet("owned_providers", emptySet()).orEmpty()
+      val preferences = context.getSharedPreferences(OWNERSHIP_PREFERENCES, Context.MODE_PRIVATE)
+      val recovered = preferences.getStringSet(OWNED_PROVIDERS_KEY, emptySet()).orEmpty()
         .filter { it in providers }.toSet()
       ownership = MockProviderOwnership(recovered) { claimed ->
-        check(preferences.edit().putStringSet("owned_providers", claimed.toSet()).commit()) {
+        check(preferences.edit().putStringSet(OWNED_PROVIDERS_KEY, claimed.toSet()).commit()) {
           "Could not persist mock-provider ownership"
         }
       }
@@ -41,15 +46,17 @@ internal object MockLocationEngine {
         state = NativeStoppedSnapshot
       }
     } catch (exception: Exception) {
-      state = NativeErrorSnapshot(NativeErrorCode.CLEANUP_FAILED, true)
+      state = NativeErrorSnapshot(NativeErrorCode.CLEANUP_FAILED, NativeProviderOwnership.RETAINED)
     }
     return state
   }
 
+  /** Expose failed readiness without losing an existing claim that still needs cleanup. */
   @Synchronized
   fun rejection(code: NativeReadinessErrorCode): NativeErrorSnapshot =
-    NativeErrorSnapshot(code.executionCode, ownedProviders.isNotEmpty())
+    NativeErrorSnapshot(code.executionCode, NativeProviderOwnership.fromProviders(ownedProviders))
 
+  /** Keep a confirmed mock-provider denial distinct from an unknown AppOps result. */
   private fun mockProviderSelected(context: Context): Boolean? {
     val appOps = context.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
     val mode = appOps.checkOpNoThrow(
@@ -64,6 +71,7 @@ internal object MockLocationEngine {
     }
   }
 
+  /** Check current Android prerequisites before attempting provider installation or injection. */
   fun readiness(context: Context): NativeReadiness {
     if (mockProviderSelected(context) != true) {
       return NativeReadiness.Failed(NativeReadinessErrorCode.MOCK_PROVIDER_NOT_SELECTED)
@@ -87,18 +95,20 @@ internal object MockLocationEngine {
     return NativeReadiness.Ready
   }
 
+  /** Reserve the single simulation slot before the foreground service starts. */
   @Synchronized
-  fun beginStart(latitude: Double, longitude: Double): CompletableDeferred<NativeStartResult> {
-    val coordinates = MockCoordinates(latitude, longitude)
-    if ((state !is NativeStoppedSnapshot && state !is NativeErrorSnapshot) || ownedProviders.isNotEmpty()) {
+  fun beginStart(coordinates: MockCoordinates): CompletableDeferred<NativeStartResult> {
+    val canReserveStart = state is NativeStoppedSnapshot || state is NativeErrorSnapshot
+    if (!canReserveStart || ownedProviders.isNotEmpty()) {
       throw IllegalStateException("Simulation is already active")
     }
     state = NativeStartingSnapshot(coordinates)
     return CompletableDeferred<NativeStartResult>().also { pendingStart = it }
   }
 
+  /** Write provider claims ahead of installation so a partial start remains recoverable. */
   @Synchronized
-  fun activate(context: Context) {
+  fun activate(context: Context): Unit {
     val starting = state
     if (starting !is NativeStartingSnapshot) return
     val manager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
@@ -131,8 +141,9 @@ internal object MockLocationEngine {
     }
   }
 
+  /** Recheck prerequisites before each scheduled update because Android permissions can change mid-run. */
   @Synchronized
-  fun refresh(context: Context, scheduleNext: () -> Unit, interrupted: (NativeErrorSnapshot) -> Unit) {
+  fun refresh(context: Context, scheduleNext: () -> Unit, interrupted: (NativeErrorSnapshot) -> Unit): Unit {
     refreshSimulation(
       state,
       { readiness(context) },
@@ -143,8 +154,9 @@ internal object MockLocationEngine {
     )
   }
 
+  /** Publish the selected coordinates with fresh Android timestamps to every owned provider. */
   @Synchronized
-  fun inject(context: Context) {
+  fun inject(context: Context): Unit {
     val current = state
     val coordinates = when (current) {
       is NativeStartingSnapshot -> current.target
@@ -156,7 +168,7 @@ internal object MockLocationEngine {
       val fix = Location(provider).apply {
         this.latitude = coordinates.latitude
         this.longitude = coordinates.longitude
-        accuracy = 3f
+        accuracy = INJECTED_ACCURACY_METRES
         time = System.currentTimeMillis()
         elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
       }
@@ -164,11 +176,12 @@ internal object MockLocationEngine {
     }
   }
 
+  /** Release owned resources and report whether a failed execution still has cleanup work. */
   @Synchronized
   fun fail(context: Context, code: NativeErrorCode): NativeErrorSnapshot {
     val cleanupError = removeProviders(context)
     val failure = if (cleanupError == null) {
-      NativeErrorSnapshot(code, ownedProviders.isNotEmpty())
+      NativeErrorSnapshot(code, NativeProviderOwnership.fromProviders(ownedProviders))
     } else cleanupFailure(context)
     state = failure
     pendingStart?.complete(failure)
@@ -176,10 +189,11 @@ internal object MockLocationEngine {
     return failure
   }
 
+  /** Complete pending startup and release only the providers recorded as owned by AROW. */
   @Synchronized
   fun stop(context: Context): NativeStopResult {
     restore(context)
-    if (ownership == null) return NativeErrorSnapshot(NativeErrorCode.CLEANUP_FAILED, true)
+    if (ownership == null) return NativeErrorSnapshot(NativeErrorCode.CLEANUP_FAILED, NativeProviderOwnership.RETAINED)
     val cleanupError = removeProviders(context)
     val result: NativeStopResult = if (cleanupError == null) {
       NativeStoppedSnapshot
@@ -192,9 +206,11 @@ internal object MockLocationEngine {
     return result
   }
 
+  /** Identify a confirmed change to the mock-provider selection while keeping cleanup retryable. */
   private fun cleanupFailure(context: Context): NativeErrorSnapshot =
-    diagnoseCleanupFailure(ownedProviders.isNotEmpty()) { mockProviderSelected(context) }
+    diagnoseCleanupFailure(ownedProviders) { mockProviderSelected(context) }
 
+  /** Remove owned providers and leave failed removal claims available for the next stop. */
   private fun removeProviders(context: Context): NativeErrorCode? {
     return try {
       val manager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager

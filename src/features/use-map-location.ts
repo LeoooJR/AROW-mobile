@@ -16,7 +16,10 @@ import {
   useRealLocation,
   type UseRealLocationResult,
 } from "@/features/use-real-location";
-import type { LocationState } from "@/features/real-location/real-location-state";
+import {
+  getRetainedPosition,
+  type LocationState,
+} from "@/features/real-location/real-location-state";
 import type { LocationDescriptor } from "@/types/location-descriptor";
 
 type LocationAction = Pick<
@@ -24,6 +27,7 @@ type LocationAction = Pick<
   "openSettings" | "requestAccess" | "retry"
 >;
 
+/** Choose a location recovery action that fits both the device state and the current simulation. */
 function locationAction(
   state: LocationState,
   simulation: SimulationState,
@@ -46,6 +50,7 @@ function locationAction(
   }
 }
 
+/** Give the applied simulation fix precedence over the live position while it is active. */
 function displayedPosition(
   state: LocationState,
   simulation: SimulationState,
@@ -53,13 +58,7 @@ function displayedPosition(
   if (isSimulationStarted(simulation)) {
     return simulation.position;
   }
-  if (
-    state.status === "connected" ||
-    state.status === "mocked" ||
-    state.status === "locating"
-  )
-    return state.position;
-  return undefined;
+  return getRetainedPosition(state);
 }
 
 export interface MapLocationModel {
@@ -74,6 +73,7 @@ export interface MapLocationModel {
   readonly state: LocationState;
 }
 
+/** Adapt device location and simulation ownership to the map's display and controls. */
 export function useMapLocation(
   selectedMilestone?: Milestone,
 ): MapLocationModel {
@@ -98,26 +98,51 @@ export function useMapLocation(
   const stopped = isSimulationStopped(simulation);
   const interrupted = isSimulationInterrupted(simulation);
   const recenter = useCallback(
-    () => setRecenterRequest((request) => request + 1),
+    /** Issue a fresh camera request even if the latest coordinates have not changed. */
+    function recenterMap(): void {
+      setRecenterRequest(nextRecenterRequest);
+
+      /** Distinguish repeated camera requests at the same coordinates. */
+      function nextRecenterRequest(current: number): number {
+        return current + 1;
+      }
+    },
     [],
   );
-  const onSimulationPress = useCallback(() => {
-    if (stopRequired) stop();
-    else if (selectedMilestone !== undefined) start(selectedMilestone);
-  }, [stopRequired, selectedMilestone, start, stop]);
+  const onSimulationPress = useCallback(
+    /** Give cleanup precedence over starting a selected milestone. */
+    function applySimulationAction(): void {
+      if (stopRequired) stop();
+      else if (selectedMilestone !== undefined) start(selectedMilestone);
+    },
+    [stopRequired, selectedMilestone, start, stop],
+  );
 
-  useEffect(() => {
-    if (closedStartError) dismissStartError(simulationState);
-  }, [closedStartError, dismissStartError, simulationState]);
+  useEffect(
+    /** A dismissed target can clear its failed start if no cleanup is required. */
+    function clearClosedTargetFailure(): void {
+      if (closedStartError) dismissStartError(simulationState);
+    },
+    [closedStartError, dismissStartError, simulationState],
+  );
 
-  useEffect(() => {
-    if (running) {
-      simulationWasRunning.current = true;
-    } else if ((stopped || interrupted) && simulationWasRunning.current) {
-      simulationWasRunning.current = false;
-      retry();
-    }
-  }, [interrupted, retry, running, stopped]);
+  useEffect(
+    /** Refresh the live fix once a running simulation stops or is interrupted. */
+    function resumeLiveLocation(): void {
+      if (running) {
+        simulationWasRunning.current = true;
+      } else if ((stopped || interrupted) && simulationWasRunning.current) {
+        simulationWasRunning.current = false;
+        retry();
+      }
+    },
+    [interrupted, retry, running, stopped],
+  );
+
+  const canRecenter =
+    hasSimulatedPosition ||
+    state.status === "connected" ||
+    state.status === "mocked";
 
   return {
     canSelectSimulationTarget:
@@ -125,12 +150,7 @@ export function useMapLocation(
       isSimulationDismissibleError(simulationState) ||
       isSimulationInterrupted(simulationState),
     currentLocation: displayedPosition(state, simulation),
-    onCenter:
-      hasSimulatedPosition ||
-      state.status === "connected" ||
-      state.status === "mocked"
-        ? recenter
-        : undefined,
+    onCenter: canRecenter ? recenter : undefined,
     onLocationAction: locationAction(state, simulation, {
       openSettings,
       requestAccess,

@@ -5,6 +5,7 @@ import type { IconProps } from "@/components/primitives/icons/icon-props";
 
 export type LocationTargetIconProps = IconProps;
 
+/** Distinguish recentering on a location fix from following a railway milestone. */
 export default function LocationTargetIcon({
   color,
 }: LocationTargetIconProps): ReactElement {

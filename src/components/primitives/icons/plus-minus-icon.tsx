@@ -1,3 +1,4 @@
+import type { ReactElement } from "react";
 import Svg, { Path } from "react-native-svg";
 
 export interface PlusMinusIconProps {
@@ -5,10 +6,11 @@ export interface PlusMinusIconProps {
   readonly color: string;
 }
 
+/** Distinguish increasing and decreasing a numeric search field. */
 export default function PlusMinusIcon({
   plus = false,
   color,
-}: PlusMinusIconProps) {
+}: PlusMinusIconProps): ReactElement {
   return (
     <Svg width={18} height={18} viewBox="0 0 24 24" aria-hidden>
       <Path

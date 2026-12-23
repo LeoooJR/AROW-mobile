@@ -1,3 +1,4 @@
+import type { ReactElement } from "react";
 import { View } from "react-native";
 import Divider from "@/components/primitives/divider";
 import MapFeatureDetailsFact from "./map-feature-details-fact";
@@ -9,12 +10,13 @@ export interface MapFeatureDetailsFactsProps {
   readonly bottomPadding?: boolean;
 }
 
+/** Keep the core reference fields comparable across railway and milestone selections. */
 export default function MapFeatureDetailsFacts({
   lineCode,
   sectionRank,
   milestone,
   bottomPadding = true,
-}: MapFeatureDetailsFactsProps) {
+}: MapFeatureDetailsFactsProps): ReactElement {
   return (
     <>
       <Divider className="mt-[12px] bg-border-subtle dark:bg-[#4D4D4D]" />

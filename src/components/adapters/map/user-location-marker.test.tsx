@@ -34,12 +34,21 @@ jest.mock("react-native-svg", () => {
   };
 });
 
-describe("UserLocationMarker", () => {
-  afterEach(() => {
-    jest.restoreAllMocks();
-  });
+describe("UserLocationMarker", registerUserLocationMarkerTests);
 
-  test("positions and labels the marker", async () => {
+/** Connect the platform-visible marker to the displayed fix and map bearing. */
+function registerUserLocationMarkerTests(): void {
+  afterEach(restoreMarkerSpies);
+
+  /** Leave the real platform helpers intact outside the marker case. */
+  function restoreMarkerSpies(): void {
+    jest.restoreAllMocks();
+  }
+
+  test("positions and labels the marker", positionsAndLabelsMarker);
+
+  /** Positions and labels the marker. */
+  async function positionsAndLabelsMarker(): Promise<void> {
     jest.spyOn(ReactNative, "useColorScheme").mockReturnValue("light");
 
     await render(
@@ -66,7 +75,7 @@ describe("UserLocationMarker", () => {
     expect(screen.getByTestId("mock-marker-svg")).toHaveStyle({
       transform: [{ rotate: "60deg" }],
     });
-  });
+  }
 
   test.each([
     [null, 30, "330deg"],
@@ -74,19 +83,25 @@ describe("UserLocationMarker", () => {
     [-30, 20, "310deg"],
   ] as const)(
     "normalizes heading %s against bearing %s",
-    async (heading, bearing, rotation) => {
-      jest.spyOn(ReactNative, "useColorScheme").mockReturnValue("dark");
-
-      await render(
-        <UserLocationMarker
-          bearing={bearing}
-          location={{ heading, latitude: 0, longitude: 0 }}
-        />,
-      );
-
-      expect(screen.getByTestId("mock-marker-svg")).toHaveStyle({
-        transform: [{ rotate: rotation }],
-      });
-    },
+    normalizesMarkerHeadingForMapRotation,
   );
-});
+
+  /** Keep the heading indicator aligned with the actual location bearing as the map rotates. */ async function normalizesMarkerHeadingForMapRotation(
+    heading: 10 | -30 | null,
+    bearing: 20 | 30 | 370,
+    rotation: "330deg" | "0deg" | "310deg",
+  ): Promise<void> {
+    jest.spyOn(ReactNative, "useColorScheme").mockReturnValue("dark");
+
+    await render(
+      <UserLocationMarker
+        bearing={bearing}
+        location={{ heading, latitude: 0, longitude: 0 }}
+      />,
+    );
+
+    expect(screen.getByTestId("mock-marker-svg")).toHaveStyle({
+      transform: [{ rotate: rotation }],
+    });
+  }
+}

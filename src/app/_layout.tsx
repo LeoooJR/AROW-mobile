@@ -1,3 +1,4 @@
+import type { ReactElement } from "react";
 import "../global.css";
 
 import { Stack } from "expo-router";
@@ -16,7 +17,8 @@ if (process.env.EXPO_OS !== "web") {
   void SplashScreen.preventAutoHideAsync().catch(console.warn);
 }
 
-export default function RootLayout() {
+/** Keep route content under the startup, railway reference, and simulation providers. */
+export default function RootLayout(): ReactElement {
   const startup = useAppStartup();
   return (
     <AppStartupContext.Provider value={startup}>

@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactElement } from "react";
 import { OverlayProvider } from "@gluestack-ui/core/overlay/creator";
 import { ToastProvider } from "@gluestack-ui/core/toast/creator";
 import { useCallback, useEffect, useLayoutEffect } from "react";
@@ -12,30 +13,43 @@ export type { GluestackColorMode, GluestackUIProviderProps } from "./types";
 const useSafeLayoutEffect =
   typeof window === "undefined" ? useEffect : useLayoutEffect;
 
+/** Apply the app's color mode at the provider boundary before styled descendants render. */
 export function GluestackUIProvider({
   children,
   mode = "system",
-}: GluestackUIProviderProps) {
-  const handleMediaQuery = useCallback((event: MediaQueryListEvent) => {
-    applyColorMode(event.matches ? "dark" : "light");
-  }, []);
+}: GluestackUIProviderProps): ReactElement {
+  const handleMediaQuery = useCallback(
+    /** Keep the hydrated theme in sync with changes to the system appearance. */
+    function followSystemColorMode(event: MediaQueryListEvent): void {
+      applyColorMode(event.matches ? "dark" : "light");
+    },
+    [],
+  );
 
-  useSafeLayoutEffect(() => {
-    if (mode !== "system") {
-      applyColorMode(mode);
-    }
-  }, [mode]);
+  useSafeLayoutEffect(
+    /** Apply explicit preferences after mount or a change to the selected mode. */
+    function applyExplicitColorMode(): void {
+      if (mode !== "system") applyColorMode(mode);
+    },
+    [mode],
+  );
 
-  useSafeLayoutEffect(() => {
-    if (mode !== "system") {
-      return;
-    }
+  useSafeLayoutEffect(
+    /** Subscribe to system appearance only while it owns the current preference. */
+    function observeSystemColorMode(): (() => void) | undefined {
+      if (mode !== "system") return;
 
-    const media = window.matchMedia("(prefers-color-scheme: dark)");
-    media.addEventListener("change", handleMediaQuery);
+      const media = window.matchMedia("(prefers-color-scheme: dark)");
+      media.addEventListener("change", handleMediaQuery);
+      return stopObservingColorMode;
 
-    return () => media.removeEventListener("change", handleMediaQuery);
-  }, [handleMediaQuery, mode]);
+      /** Prevent a system update from overwriting an explicit mode after switching. */
+      function stopObservingColorMode(): void {
+        media.removeEventListener("change", handleMediaQuery);
+      }
+    },
+    [handleMediaQuery, mode],
+  );
 
   return (
     <>

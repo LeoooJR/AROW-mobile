@@ -25,6 +25,7 @@ interface PointSearchSheetProps {
   readonly search: MilestoneSearchModel;
 }
 
+/** Keep the railway selection workflow in one modal surface until it completes or is dismissed. */
 export default function PointSearchSheet({
   isOpen,
   onDismiss,
